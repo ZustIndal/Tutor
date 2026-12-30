@@ -18,11 +18,11 @@ export function HubTopBar({ teacherName, onSignOut }: HubTopBarProps) {
             href={`mailto:${BRAND_CONFIG.support.email}`}
             className="inline-flex items-center gap-1.5 hover:text-white"
           >
-            <Mail className="h-3.5 w-3.5 text-[#EE4D62]" />
+            <Mail className="h-3.5 w-3.5 text-[#4F46E5]" />
             {BRAND_CONFIG.support.email}
           </a>
           <span className="inline-flex items-center gap-1.5 tabular-nums">
-            <Phone className="h-3.5 w-3.5 text-[#1A84E6]" />
+            <Phone className="h-3.5 w-3.5 text-[#0EA5E9]" />
             {BRAND_CONFIG.support.phone}
           </span>
         </div>

@@ -3,24 +3,35 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Database, Plus } from "lucide-react";
+import dynamic from "next/dynamic";
 import { ResourceItem } from "@/types";
-import { usePlatform } from "@/components/providers/PlatformProvider";
+import {
+  usePlatformData,
+  usePreferences,
+} from "@/components/providers/PlatformProvider";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { ResourcesTable } from "./ResourcesTable";
 import { ResourceMobileCards } from "./ResourceMobileCards";
-import { RequestResourceModal } from "./RequestResourceModal";
-import { ResourcePreviewModal } from "./ResourcePreviewModal";
+
+const RequestResourceModal = dynamic(
+  () => import("./RequestResourceModal").then((m) => m.RequestResourceModal),
+  { ssr: false }
+);
+const ResourcePreviewModal = dynamic(
+  () => import("./ResourcePreviewModal").then((m) => m.ResourcePreviewModal),
+  { ssr: false }
+);
 
 export function ResourcesModule() {
   const searchParams = useSearchParams();
   const {
     resources,
-    density,
     deleteResource,
     advanceResourceStatus,
     setResourcesEmpty,
     loadSampleResources,
-  } = usePlatform();
+  } = usePlatformData();
+  const { density } = usePreferences();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [previewItem, setPreviewItem] = useState<ResourceItem | null>(null);
@@ -63,7 +74,7 @@ export function ResourcesModule() {
             <button
               type="button"
               onClick={() => setIsModalOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#EE4D62] px-4 py-2 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#DF3B51]"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#4F46E5] px-4 py-2 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#4338CA]"
             >
               <Plus className="h-4 w-4" />
               <span>Request Resource</span>

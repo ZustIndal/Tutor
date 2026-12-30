@@ -134,7 +134,7 @@ export function PtmFilters({
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder="Search student name, ID, or parent..."
-              className="h-9 w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 pl-8 pr-3 text-xs focus:border-[#1A84E6] focus:bg-white focus:outline-none"
+              className="h-9 w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 pl-8 pr-3 text-xs focus:border-[#0EA5E9] focus:bg-white focus:outline-none"
             />
           </div>
         </div>

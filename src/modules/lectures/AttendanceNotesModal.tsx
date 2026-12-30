@@ -3,7 +3,10 @@
 import React, { useEffect, useState } from "react";
 import { Copy, Sparkles } from "lucide-react";
 import { AttendanceStatus, LectureRequest, LectureSlot } from "@/types";
-import { usePlatform } from "@/components/providers/PlatformProvider";
+import {
+  usePlatformData,
+  useToasts,
+} from "@/components/providers/PlatformProvider";
 import { ModalDialog } from "@/components/ui/ModalDialog";
 import { cn, copyTextToClipboard, formatShortDate } from "@/lib/utils";
 
@@ -13,7 +16,8 @@ interface AttendanceNotesModalProps {
 }
 
 export function AttendanceNotesModal({ target, onClose }: AttendanceNotesModalProps) {
-  const { markSlotAttendance, addToast } = usePlatform();
+  const { markSlotAttendance } = usePlatformData();
+  const { addToast } = useToasts();
   const [attStatus, setAttStatus] = useState<AttendanceStatus>("Present");
   const [attSummary, setAttSummary] = useState("");
 
@@ -99,7 +103,7 @@ export function AttendanceNotesModal({ target, onClose }: AttendanceNotesModalPr
             rows={4}
             value={attSummary}
             onChange={(e) => setAttSummary(e.target.value)}
-            className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-800 focus:border-[#1A84E6] focus:outline-none"
+            className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-800 focus:border-[#0EA5E9] focus:outline-none"
           />
         </div>
 
@@ -109,7 +113,7 @@ export function AttendanceNotesModal({ target, onClose }: AttendanceNotesModalPr
             onClick={copyParentSummary}
             className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100"
           >
-            <Copy className="h-3.5 w-3.5 text-[#1A84E6]" />
+            <Copy className="h-3.5 w-3.5 text-[#0EA5E9]" />
             Copy Summary for Parent
           </button>
           <div className="flex items-center gap-2">
@@ -131,7 +135,7 @@ export function AttendanceNotesModal({ target, onClose }: AttendanceNotesModalPr
                 );
                 onClose();
               }}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#EE4D62] px-4 py-2 text-xs font-bold text-white hover:bg-[#DF3B51]"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#4F46E5] px-4 py-2 text-xs font-bold text-white hover:bg-[#4338CA]"
             >
               <Sparkles className="h-3.5 w-3.5" />
               Save Record

@@ -15,6 +15,7 @@ export interface ToastMessage {
   title: string;
   description?: string;
   variant?: "success" | "info" | "warning" | "error";
+  category?: "credentials" | "action";
 }
 
 interface ToastContextValue {
@@ -48,6 +49,9 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
 
   const addToast = useCallback(
     (toast: Omit<ToastMessage, "id">) => {
+      // Only show popup notifications for credentials / auth / account / PIN actions
+      if (toast.category !== "credentials") return;
+
       const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
       setToasts((prev) => {
         const trimmed = prev.slice(-3);

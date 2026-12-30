@@ -40,7 +40,7 @@ export function LectureFilters({
           <select
             value={subjectFilter}
             onChange={(e) => onSubjectChange(e.target.value)}
-            className="h-10 w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50/70 px-3 text-sm text-slate-800 focus:border-[#1A84E6] focus:bg-white focus:outline-none"
+            className="h-10 w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50/70 px-3 text-sm text-slate-800 focus:border-[#0EA5E9] focus:bg-white focus:outline-none"
           >
             {subjects.map((sub) => (
               <option key={sub} value={sub}>
@@ -57,7 +57,7 @@ export function LectureFilters({
           <select
             value={respondedByFilter}
             onChange={(e) => onRespondedByChange(e.target.value)}
-            className="h-10 w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50/70 px-3 text-sm text-slate-800 focus:border-[#1A84E6] focus:bg-white focus:outline-none"
+            className="h-10 w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50/70 px-3 text-sm text-slate-800 focus:border-[#0EA5E9] focus:bg-white focus:outline-none"
           >
             {responders.map((res) => (
               <option key={res} value={res}>
@@ -74,7 +74,7 @@ export function LectureFilters({
           <select
             value={monthFilter}
             onChange={(e) => onMonthChange(e.target.value)}
-            className="h-10 w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50/70 px-3 text-sm text-slate-800 focus:border-[#1A84E6] focus:bg-white focus:outline-none"
+            className="h-10 w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50/70 px-3 text-sm text-slate-800 focus:border-[#0EA5E9] focus:bg-white focus:outline-none"
           >
             {months.map((m) => (
               <option key={m} value={m}>
@@ -95,7 +95,7 @@ export function LectureFilters({
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder="Search Aarav, STU-8841..."
-              className="h-10 w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50/70 pl-9 pr-3 text-sm text-slate-800 placeholder:text-slate-400 focus:border-[#1A84E6] focus:bg-white focus:outline-none"
+              className="h-10 w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50/70 pl-9 pr-3 text-sm text-slate-800 placeholder:text-slate-400 focus:border-[#0EA5E9] focus:bg-white focus:outline-none"
             />
           </div>
         </div>

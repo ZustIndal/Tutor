@@ -3,7 +3,10 @@
 import React, { useEffect, useState } from "react";
 import { Sparkles } from "lucide-react";
 import { PtmRecord } from "@/types";
-import { usePlatform } from "@/components/providers/PlatformProvider";
+import {
+  usePlatformData,
+  useToasts,
+} from "@/components/providers/PlatformProvider";
 import { SlideDrawer } from "@/components/ui/SlideDrawer";
 
 interface PtmFeedbackDrawerProps {
@@ -12,7 +15,8 @@ interface PtmFeedbackDrawerProps {
 }
 
 export function PtmFeedbackDrawer({ record, onClose }: PtmFeedbackDrawerProps) {
-  const { submitPtmFeedback, addToast } = usePlatform();
+  const { submitPtmFeedback } = usePlatformData();
+  const { addToast } = useToasts();
 
   const [strengths, setStrengths] = useState("");
   const [focusAreas, setFocusAreas] = useState("");
@@ -81,7 +85,7 @@ export function PtmFeedbackDrawer({ record, onClose }: PtmFeedbackDrawerProps) {
               );
               onClose();
             }}
-            className="rounded-xl bg-[#EE4D62] px-5 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#DF3B51]"
+            className="rounded-xl bg-[#4F46E5] px-5 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#4338CA]"
           >
             Submit Teacher Feedback
           </button>
@@ -90,7 +94,7 @@ export function PtmFeedbackDrawer({ record, onClose }: PtmFeedbackDrawerProps) {
     >
       <div className="rounded-2xl border border-blue-200/80 bg-blue-50/50 p-4">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-bold uppercase tracking-wider text-[#1A84E6]">
+          <span className="text-xs font-bold uppercase tracking-wider text-[#0EA5E9]">
             Prep Context ({record.subject})
           </span>
           <button
@@ -98,7 +102,7 @@ export function PtmFeedbackDrawer({ record, onClose }: PtmFeedbackDrawerProps) {
             onClick={handleAutoDraftAi}
             className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-slate-800"
           >
-            <Sparkles className="h-3.5 w-3.5 text-[#EE4D62]" />
+            <Sparkles className="h-3.5 w-3.5 text-[#4F46E5]" />
             Auto-Draft with AI
           </button>
         </div>
@@ -114,7 +118,7 @@ export function PtmFeedbackDrawer({ record, onClose }: PtmFeedbackDrawerProps) {
           value={strengths}
           onChange={(e) => setStrengths(e.target.value)}
           placeholder="Highlight concepts mastered, participation, and study habits..."
-          className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white p-3 text-sm focus:border-[#1A84E6] focus:outline-none"
+          className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white p-3 text-sm focus:border-[#0EA5E9] focus:outline-none"
         />
       </div>
 
@@ -125,7 +129,7 @@ export function PtmFeedbackDrawer({ record, onClose }: PtmFeedbackDrawerProps) {
           value={focusAreas}
           onChange={(e) => setFocusAreas(e.target.value)}
           placeholder="Identify pacing, notation, or foundational gaps..."
-          className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white p-3 text-sm focus:border-[#1A84E6] focus:outline-none"
+          className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white p-3 text-sm focus:border-[#0EA5E9] focus:outline-none"
         />
       </div>
 
@@ -138,7 +142,7 @@ export function PtmFeedbackDrawer({ record, onClose }: PtmFeedbackDrawerProps) {
           value={actionItems}
           onChange={(e) => setActionItems(e.target.value)}
           placeholder="Specific practice sets, parent check-ins, and targets..."
-          className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white p-3 text-sm focus:border-[#1A84E6] focus:outline-none"
+          className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white p-3 text-sm focus:border-[#0EA5E9] focus:outline-none"
         />
       </div>
 
@@ -152,7 +156,7 @@ export function PtmFeedbackDrawer({ record, onClose }: PtmFeedbackDrawerProps) {
           max={5}
           value={rating}
           onChange={(e) => setRating(Number(e.target.value))}
-          className="mt-1.5 w-full accent-[#EE4D62]"
+          className="mt-1.5 w-full accent-[#4F46E5]"
         />
       </div>
     </SlideDrawer>

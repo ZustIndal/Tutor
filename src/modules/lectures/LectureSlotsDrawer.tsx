@@ -4,7 +4,10 @@ import React, { useState } from "react";
 import { CalendarPlus, Check, ClipboardCheck, Clock, XCircle } from "lucide-react";
 import { BRAND_CONFIG } from "@/lib/brand";
 import { LectureRequest, LectureSlot } from "@/types";
-import { usePlatform } from "@/components/providers/PlatformProvider";
+import {
+  usePlatformData,
+  useToasts,
+} from "@/components/providers/PlatformProvider";
 import { SlideDrawer } from "@/components/ui/SlideDrawer";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { TimezoneValue } from "@/components/ui/TimezoneValue";
@@ -21,7 +24,8 @@ export function LectureSlotsDrawer({
   onClose,
   onOpenAttendance,
 }: LectureSlotsDrawerProps) {
-  const { updateSlotStatus, proposeSlotReschedule, addToast } = usePlatform();
+  const { updateSlotStatus, proposeSlotReschedule } = usePlatformData();
+  const { addToast } = useToasts();
 
   const [rescheduleSlotId, setRescheduleSlotId] = useState<string | null>(null);
   const [proposedDate, setProposedDate] = useState("2026-12-27");
@@ -103,7 +107,7 @@ export function LectureSlotsDrawer({
               <button
                 type="button"
                 onClick={() => updateSlotStatus(lecture.id, slot.id, "Rejected")}
-                className="inline-flex items-center gap-1 rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-bold text-[#E61E2A] transition-colors hover:bg-rose-100"
+                className="inline-flex items-center gap-1 rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-bold text-[#F05232] transition-colors hover:bg-rose-100"
               >
                 <XCircle className="h-3.5 w-3.5" />
                 Reject
@@ -129,7 +133,7 @@ export function LectureSlotsDrawer({
                 }}
                 className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
               >
-                <CalendarPlus className="h-3.5 w-3.5 text-[#1A84E6]" />
+                <CalendarPlus className="h-3.5 w-3.5 text-[#0EA5E9]" />
                 Add to Calendar (.ics)
               </button>
 
@@ -145,7 +149,7 @@ export function LectureSlotsDrawer({
                     setRescheduleNote("");
                   }
                 }}
-                className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-blue-300 hover:text-[#1A84E6]"
+                className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-blue-300 hover:text-[#0EA5E9]"
               >
                 <Clock className="h-3.5 w-3.5" />
                 Propose New Time
@@ -209,7 +213,7 @@ export function LectureSlotsDrawer({
                       );
                       setRescheduleSlotId(null);
                     }}
-                    className="rounded-lg bg-[#1A84E6] px-3 py-1 text-xs font-bold text-white hover:bg-blue-700"
+                    className="rounded-lg bg-[#0EA5E9] px-3 py-1 text-xs font-bold text-white hover:bg-blue-700"
                   >
                     Send Proposal
                   </button>

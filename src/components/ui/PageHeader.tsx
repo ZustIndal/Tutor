@@ -13,7 +13,7 @@ interface PageHeaderProps {
 export function PageHeader({
   section,
   eyebrow,
-  eyebrowColorClass = "text-[#EE4D62]",
+  eyebrowColorClass = "text-[#4F46E5]",
   title,
   subtitle,
   actions,

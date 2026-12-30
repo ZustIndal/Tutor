@@ -58,16 +58,16 @@ export const CollapsibleSidebar = React.memo(function CollapsibleSidebar({
     cn(
       "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all",
       active
-        ? "bg-rose-50 text-[#E61E2A] font-semibold shadow-2xs border border-rose-100"
-        : "text-slate-600 hover:bg-slate-100/80 hover:text-slate-900 border border-transparent"
+        ? "bg-indigo-50 text-[#4338CA] font-semibold shadow-2xs border border-indigo-100"
+        : "text-slate-600 hover:bg-indigo-50/50 hover:text-[#141226] border border-transparent"
     );
 
   const subLinkClass = (active: boolean) =>
     cn(
       "flex items-center gap-2.5 rounded-lg py-2 pl-9 pr-3 text-[13px] font-medium transition-colors",
       active
-        ? "bg-rose-50/90 text-[#E61E2A] font-semibold"
-        : "text-slate-600 hover:bg-slate-100/75 hover:text-slate-900"
+        ? "bg-indigo-50/90 text-[#4338CA] font-semibold"
+        : "text-slate-600 hover:bg-indigo-50/40 hover:text-[#141226]"
     );
 
   const renderNavContent = (isCollapsed: boolean, isMobile = false) => (
@@ -82,6 +82,17 @@ export const CollapsibleSidebar = React.memo(function CollapsibleSidebar({
         >
           <LayoutDashboard className="h-4.5 w-4.5 shrink-0" />
           {!isCollapsed && <span>Dashboard</span>}
+        </Link>
+
+        {/* My Students (assigned by Admin) */}
+        <Link
+          href="/students"
+          onClick={() => isMobile && onCloseMobile()}
+          title={isCollapsed ? "My Students" : undefined}
+          className={navLinkClass(pathname === "/students")}
+        >
+          <Users className="h-4.5 w-4.5 shrink-0" />
+          {!isCollapsed && <span>My Students</span>}
         </Link>
 
         {/* Teacher Activity (expandable) */}
@@ -138,7 +149,18 @@ export const CollapsibleSidebar = React.memo(function CollapsibleSidebar({
               >
                 <GraduationCap className="h-4 w-4 shrink-0" />
                 <span className="flex-1">Homework &amp; Grading</span>
-                <span className="rounded bg-rose-100 px-1.5 py-0.5 text-[9px] font-bold uppercase text-[#E61E2A]">
+                <span className="rounded bg-rose-100 px-1.5 py-0.5 text-[9px] font-bold uppercase text-[#F05232]">
+                  New
+                </span>
+              </Link>
+              <Link
+                href="/notes"
+                onClick={() => isMobile && onCloseMobile()}
+                className={subLinkClass(pathname === "/notes")}
+              >
+                <FileText className="h-4 w-4 shrink-0" />
+                <span className="flex-1">Notes &amp; Session Records</span>
+                <span className="rounded bg-indigo-100 px-1.5 py-0.5 text-[9px] font-bold uppercase text-[#4338CA]">
                   New
                 </span>
               </Link>
@@ -200,7 +222,7 @@ export const CollapsibleSidebar = React.memo(function CollapsibleSidebar({
               >
                 <CalendarClock className="h-4 w-4 shrink-0" />
                 <span className="flex-1">Availability &amp; Leave</span>
-                <span className="rounded bg-rose-100 px-1.5 py-0.5 text-[9px] font-bold uppercase text-[#E61E2A]">
+                <span className="rounded bg-rose-100 px-1.5 py-0.5 text-[9px] font-bold uppercase text-[#F05232]">
                   New
                 </span>
               </Link>
@@ -291,7 +313,7 @@ export const CollapsibleSidebar = React.memo(function CollapsibleSidebar({
           >
             <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3.5">
               <span className="inline-flex items-center gap-2 text-sm font-bold text-slate-900">
-                <FileText className="h-4 w-4 text-[#EE4D62]" />
+                <FileText className="h-4 w-4 text-[#4F46E5]" />
                 Workspace Menu
               </span>
               <button
@@ -318,7 +340,7 @@ export const CollapsibleSidebar = React.memo(function CollapsibleSidebar({
               <Link
                 href="/hub"
                 onClick={onCloseMobile}
-                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 py-2 text-xs font-bold text-[#E61E2A]"
+                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 py-2 text-xs font-bold text-[#F05232]"
               >
                 <BookOpen className="h-3.5 w-3.5" />
                 Resource Hub

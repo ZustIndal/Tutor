@@ -84,4 +84,17 @@ export const INITIAL_HOMEWORK: HomeworkItem[] = [
     instructions: "Attempt NCERT Exemplar Q1–Q12 and mark tricky charge-redistribution cases.",
     status: "Assigned",
   },
+  {
+    id: "HW-707",
+    studentName: "Aarav Sharma",
+    studentId: "STU-8841",
+    courseName: "AP Calculus BC Mastery",
+    subject: "AP Calculus",
+    title: "Taylor Series Convergence & Ratio Test Set",
+    dueDate: "2026-12-27",
+    assignedDate: "2026-12-21",
+    attachmentLabel: "taylor-ratio-test-set5.pdf",
+    instructions: "Verify endpoints of intervals of convergence for Q1–Q8 and compute Lagrange error bound on Q9.",
+    status: "Assigned",
+  },
 ];

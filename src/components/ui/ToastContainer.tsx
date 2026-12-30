@@ -42,7 +42,7 @@ export function ToastContainer() {
             ? "border-l-amber-500"
             : variant === "error"
             ? "border-l-rose-500"
-            : "border-l-[#1A84E6]";
+            : "border-l-[#0EA5E9]";
 
         return (
           <div

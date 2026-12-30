@@ -5,9 +5,9 @@ import { TimezoneValue } from "@/components/ui/TimezoneValue";
 import { cn } from "@/lib/utils";
 
 const PACE_STYLE: Record<DemoRequest["preferredPace"], string> = {
-  Accelerated: "bg-rose-50 text-[#E61E2A] border-rose-200",
+  Accelerated: "bg-rose-50 text-[#F05232] border-rose-200",
   Foundational: "bg-amber-50 text-amber-800 border-amber-200",
-  Steady: "bg-blue-50 text-[#1A84E6] border-blue-200",
+  Steady: "bg-blue-50 text-[#0EA5E9] border-blue-200",
 };
 
 interface DemoCardProps {
@@ -80,7 +80,7 @@ export const DemoCard = React.memo(function DemoCard({
           <button
             type="button"
             onClick={() => onUpdateStatus(demo.id, "Declined")}
-            className="inline-flex items-center gap-1 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-bold text-[#E61E2A] transition-colors hover:bg-rose-100"
+            className="inline-flex items-center gap-1 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-bold text-[#F05232] transition-colors hover:bg-rose-100"
           >
             <XCircle className="h-3.5 w-3.5" />
             Decline

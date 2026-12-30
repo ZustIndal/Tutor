@@ -4,7 +4,11 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { BookmarkPlus, Bot, Copy, Download, Send, Sparkles } from "lucide-react";
 import { AiToolPreset } from "@/types";
-import { usePlatform } from "@/components/providers/PlatformProvider";
+import {
+  useOverlays,
+  usePlatformData,
+  useToasts,
+} from "@/components/providers/PlatformProvider";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { cn, copyTextToClipboard, downloadTextFile } from "@/lib/utils";
 import { generateStructuredAiResponse } from "./ai-response-generator";
@@ -28,7 +32,9 @@ const MODES: AiToolPreset["mode"][] = [
 ];
 
 export function VirtualTutorModule() {
-  const { activeAiPreset, setActiveAiPreset, addResource, addToast } = usePlatform();
+  const { activeAiPreset, setActiveAiPreset } = useOverlays();
+  const { addResource } = usePlatformData();
+  const { addToast } = useToasts();
 
   const [mode, setMode] = useState<AiToolPreset["mode"]>("Blueprint");
   const [input, setInput] = useState("");
@@ -136,7 +142,7 @@ export function VirtualTutorModule() {
                 className={cn(
                   "shrink-0 rounded-full border px-3 py-1 text-xs font-bold transition-colors",
                   mode === m
-                    ? "border-[#EE4D62] bg-rose-50 text-[#E61E2A]"
+                    ? "border-[#4F46E5] bg-rose-50 text-[#F05232]"
                     : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
                 )}
               >
@@ -160,14 +166,14 @@ export function VirtualTutorModule() {
                   className={cn(
                     "max-w-3xl rounded-2xl p-4",
                     isUser
-                      ? "bg-[#EE4D62] text-white"
+                      ? "bg-[#4F46E5] text-white"
                       : "border border-slate-200 bg-slate-50/80 text-slate-800"
                   )}
                 >
                   {!isUser && (
                     <div className="mb-2 flex items-center justify-between gap-3">
-                      <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#0F172A]">
-                        <Bot className="h-4 w-4 text-[#EE4D62]" />
+                      <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#141226]">
+                        <Bot className="h-4 w-4 text-[#4F46E5]" />
                         {msg.title}
                       </span>
                       <span className="rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-bold text-slate-600">
@@ -195,7 +201,7 @@ export function VirtualTutorModule() {
                         onClick={() => handleDownloadMd(msg)}
                         className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
                       >
-                        <Download className="h-3.5 w-3.5 text-[#1A84E6]" />
+                        <Download className="h-3.5 w-3.5 text-[#0EA5E9]" />
                         Download (.md)
                       </button>
                       <button
@@ -206,7 +212,7 @@ export function VirtualTutorModule() {
                           "inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-bold transition-colors",
                           msg.saved
                             ? "border border-emerald-200 bg-emerald-50 text-emerald-700"
-                            : "bg-[#1A84E6] text-white hover:bg-blue-700"
+                            : "bg-[#0EA5E9] text-white hover:bg-blue-700"
                         )}
                       >
                         <BookmarkPlus className="h-3.5 w-3.5" />
@@ -215,7 +221,7 @@ export function VirtualTutorModule() {
                       {msg.saved && (
                         <Link
                           href="/resources"
-                          className="ml-1 text-xs font-bold text-[#1A84E6] hover:underline"
+                          className="ml-1 text-xs font-bold text-[#0EA5E9] hover:underline"
                         >
                           View in Resource Management →
                         </Link>
@@ -233,7 +239,7 @@ export function VirtualTutorModule() {
           className="border-t border-slate-200 bg-slate-50/70 p-3.5"
         >
           <div className="flex items-center gap-2.5">
-            <span className="hidden sm:inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-bold text-[#EE4D62]">
+            <span className="hidden sm:inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-bold text-[#4F46E5]">
               <Sparkles className="h-3.5 w-3.5" />
               {mode}
             </span>
@@ -242,12 +248,12 @@ export function VirtualTutorModule() {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder={`Ask Virtual AI Tutor to craft a ${mode.toLowerCase()} (e.g., "Gauss's Law 60-min class outline")...`}
-              className="h-11 flex-1 rounded-xl border border-slate-200 bg-white px-4 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1A84E6] focus:outline-none"
+              className="h-11 flex-1 rounded-xl border border-slate-200 bg-white px-4 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0EA5E9] focus:outline-none"
             />
             <button
               type="submit"
               aria-label="Generate AI response"
-              className="inline-flex h-11 items-center gap-1.5 rounded-xl bg-[#EE4D62] px-5 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#DF3B51]"
+              className="inline-flex h-11 items-center gap-1.5 rounded-xl bg-[#4F46E5] px-5 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#4338CA]"
             >
               <Send className="h-4 w-4" />
               <span className="hidden sm:inline">Generate</span>

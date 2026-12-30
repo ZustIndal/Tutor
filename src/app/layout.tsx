@@ -30,7 +30,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={plusJakarta.className}>
-      <body className="min-h-screen bg-[#F8FAFC] text-[#0F172A] antialiased">
+      <body className="min-h-screen bg-[#F7F7FC] text-[#141226] antialiased">
         <PlatformProvider>
           {children}
           <LazyOverlays />

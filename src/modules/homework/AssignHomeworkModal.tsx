@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { usePlatform } from "@/components/providers/PlatformProvider";
+import { usePlatformData } from "@/components/providers/PlatformProvider";
 import { ModalDialog } from "@/components/ui/ModalDialog";
 
 interface AssignHomeworkModalProps {
@@ -10,7 +10,7 @@ interface AssignHomeworkModalProps {
 }
 
 export function AssignHomeworkModal({ open, onClose }: AssignHomeworkModalProps) {
-  const { lectures, addHomework } = usePlatform();
+  const { lectures, addHomework } = usePlatformData();
 
   const [selectedStudentId, setSelectedStudentId] = useState("STU-8841");
   const [title, setTitle] = useState("");
@@ -131,7 +131,7 @@ export function AssignHomeworkModal({ open, onClose }: AssignHomeworkModalProps)
           </button>
           <button
             type="submit"
-            className="rounded-xl bg-[#EE4D62] px-5 py-2 text-xs font-bold text-white hover:bg-[#DF3B51]"
+            className="rounded-xl bg-[#4F46E5] px-5 py-2 text-xs font-bold text-white hover:bg-[#4338CA]"
           >
             Assign Homework
           </button>

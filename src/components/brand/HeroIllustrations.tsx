@@ -28,38 +28,38 @@ export function LoginHeroIllustration() {
       <circle cx="95" cy="90" r="64" fill="#FFFFFF" fillOpacity="0.09" />
       <circle cx="545" cy="80" r="88" fill="#FFFFFF" fillOpacity="0.08" />
       <circle cx="145" cy="400" r="52" fill="#FFFFFF" fillOpacity="0.07" />
-      <circle cx="505" cy="360" r="44" fill="#FECDD3" fillOpacity="0.14" />
+      <circle cx="505" cy="360" r="44" fill="#C7D2FE" fillOpacity="0.18" />
 
       {/* Bottom-right radial halftone dot-matrix fade */}
       <rect x="390" y="300" width="250" height="200" fill="url(#halftoneDots)" opacity="0.7" />
 
       {/* Laptop Chassis */}
-      <rect x="108" y="88" width="424" height="266" rx="18" fill="#0F172A" fillOpacity="0.88" stroke="#FFFFFF" strokeOpacity="0.25" strokeWidth="2" />
+      <rect x="108" y="88" width="424" height="266" rx="18" fill="#141226" fillOpacity="0.88" stroke="#FFFFFF" strokeOpacity="0.25" strokeWidth="2" />
       <rect x="122" y="102" width="396" height="238" rx="10" fill="url(#screenGrad)" />
       {/* Camera dot */}
       <circle cx="320" cy="95" r="2.5" fill="#94A3B8" />
 
       {/* Laptop Top Bar inside live classroom UI */}
-      <rect x="122" y="102" width="396" height="30" rx="10" fill="#F8FAFC" />
-      <circle cx="140" cy="117" r="4.5" fill="#EE4D62" />
+      <rect x="122" y="102" width="396" height="30" rx="10" fill="#F7F7FC" />
+      <circle cx="140" cy="117" r="4.5" fill="#4F46E5" />
       <circle cx="154" cy="117" r="4.5" fill="#F59E0B" />
       <circle cx="168" cy="117" r="4.5" fill="#10B981" />
       <rect x="210" y="111" width="160" height="12" rx="6" fill="#E2E8F0" />
-      <rect x="444" y="109" width="58" height="16" rx="8" fill="#EE4D62" />
+      <rect x="444" y="109" width="58" height="16" rx="8" fill="#4F46E5" />
       <circle cx="454" cy="117" r="3" fill="#FFFFFF" />
 
       {/* Main Educator Video Tile */}
-      <rect x="138" y="144" width="246" height="178" rx="10" fill="#FFF1F2" stroke="#FECDD3" strokeWidth="1.5" />
+      <rect x="138" y="144" width="246" height="178" rx="10" fill="#EEF2FF" stroke="#C7D2FE" strokeWidth="1.5" />
       {/* Educator avatar & whiteboard curve */}
-      <path d="M162 288C184 252 246 252 268 288" fill="#EE4D62" fillOpacity="0.85" />
+      <path d="M162 288C184 252 246 252 268 288" fill="#4F46E5" fillOpacity="0.85" />
       <circle cx="215" cy="222" r="26" fill="#FCA5A5" />
       <circle cx="215" cy="218" r="22" fill="#FDBA74" />
       <path d="M194 214C196 198 232 196 236 214" fill="#1E293B" />
       {/* Whiteboard math curve inside educator tile */}
       <rect x="282" y="160" width="88" height="72" rx="8" fill="#FFFFFF" stroke="#E2E8F0" />
-      <path d="M294 214C306 184 328 214 358 176" stroke="#1A84E6" strokeWidth="2.5" strokeLinecap="round" />
+      <path d="M294 214C306 184 328 214 358 176" stroke="#0EA5E9" strokeWidth="2.5" strokeLinecap="round" />
       <path d="M294 220H358" stroke="#CBD5E1" strokeWidth="1.5" />
-      <rect x="150" y="156" width="66" height="18" rx="9" fill="#0F172A" fillOpacity="0.72" />
+      <rect x="150" y="156" width="66" height="18" rx="9" fill="#141226" fillOpacity="0.72" />
       <text x="160" y="168" fill="#FFFFFF" fontSize="9" fontWeight="600" fontFamily="sans-serif">
         LIVE · Mentor
       </text>
@@ -86,15 +86,15 @@ export function LoginHeroIllustration() {
         <rect x="70" y="220" width="124" height="40" rx="12" fill="#FFFFFF" fillOpacity="0.92" />
         <circle cx="92" cy="240" r="8" fill="#10B981" fillOpacity="0.2" />
         <circle cx="92" cy="240" r="4" fill="#10B981" />
-        <text x="108" y="243" fill="#0F172A" fontSize="11" fontWeight="700" fontFamily="sans-serif">
+        <text x="108" y="243" fill="#141226" fontSize="11" fontWeight="700" fontFamily="sans-serif">
           14 Timezones
         </text>
       </g>
       <g>
         <rect x="444" y="106" width="136" height="40" rx="12" fill="#FFFFFF" fillOpacity="0.92" />
-        <circle cx="466" cy="126" r="8" fill="#1A84E6" fillOpacity="0.2" />
-        <circle cx="466" cy="126" r="4" fill="#1A84E6" />
-        <text x="482" y="129" fill="#0F172A" fontSize="11" fontWeight="700" fontFamily="sans-serif">
+        <circle cx="466" cy="126" r="8" fill="#0EA5E9" fillOpacity="0.2" />
+        <circle cx="466" cy="126" r="4" fill="#0EA5E9" />
+        <text x="482" y="129" fill="#141226" fontSize="11" fontWeight="700" fontFamily="sans-serif">
           AI Prep Ready
         </text>
       </g>
@@ -114,12 +114,12 @@ export function DemoEmptyStateIllustration() {
       <ellipse cx="130" cy="156" rx="88" ry="12" fill="#E2E8F0" />
       <rect x="48" y="34" width="164" height="106" rx="14" fill="#FFFFFF" stroke="#CBD5E1" strokeWidth="2" />
       <rect x="48" y="34" width="164" height="28" rx="14" fill="#F1F5F9" />
-      <circle cx="68" cy="48" r="4" fill="#EE4D62" />
+      <circle cx="68" cy="48" r="4" fill="#4F46E5" />
       <circle cx="82" cy="48" r="4" fill="#F59E0B" />
       <circle cx="96" cy="48" r="4" fill="#10B981" />
       {/* Calendar / Video slot silhouette */}
-      <rect x="68" y="76" width="52" height="46" rx="8" fill="#FFF1F2" stroke="#FECDD3" strokeWidth="1.5" />
-      <path d="M84 95L103 102L84 109V95Z" fill="#EE4D62" />
+      <rect x="68" y="76" width="52" height="46" rx="8" fill="#EEF2FF" stroke="#C7D2FE" strokeWidth="1.5" />
+      <path d="M84 95L103 102L84 109V95Z" fill="#4F46E5" />
       <rect x="132" y="80" width="60" height="10" rx="5" fill="#E2E8F0" />
       <rect x="132" y="98" width="44" height="8" rx="4" fill="#F1F5F9" />
       <rect x="132" y="114" width="52" height="8" rx="4" fill="#F1F5F9" />

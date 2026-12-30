@@ -2,20 +2,31 @@
 
 import React, { startTransition, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { Database, Download } from "lucide-react";
+import dynamic from "next/dynamic";
 import { PtmRecord } from "@/types";
-import { usePlatform } from "@/components/providers/PlatformProvider";
+import {
+  usePlatformData,
+  usePreferences,
+  useToasts,
+} from "@/components/providers/PlatformProvider";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { cn, exportToCsv } from "@/lib/utils";
 import { PtmFilters } from "./PtmFilters";
 import { PtmTable } from "./PtmTable";
 import { PtmMobileCards } from "./PtmMobileCards";
 import { PtmPagination } from "./PtmPagination";
-import { PtmFeedbackDrawer } from "./PtmFeedbackDrawer";
+
+const PtmFeedbackDrawer = dynamic(
+  () => import("./PtmFeedbackDrawer").then((m) => m.PtmFeedbackDrawer),
+  { ssr: false }
+);
 
 type PtmTab = "All" | "Counsellor" | "Parent";
 
 export function PtmModule() {
-  const { ptms, density, clearPtms, loadSamplePtms, addToast } = usePlatform();
+  const { ptms, clearPtms, loadSamplePtms } = usePlatformData();
+  const { density } = usePreferences();
+  const { addToast } = useToasts();
 
   const [tab, setTab] = useState<PtmTab>("All");
   const [requestStatusFilter, setRequestStatusFilter] = useState("All");
@@ -159,7 +170,7 @@ export function PtmModule() {
               type="button"
               onClick={handleDownloadCsv}
               disabled={filteredPtms.length === 0}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#EE4D62] px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#DF3B51] disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#4F46E5] px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#4338CA] disabled:opacity-50"
             >
               <Download className="h-3.5 w-3.5" />
               <span>Download Report (CSV)</span>
@@ -209,12 +220,12 @@ export function PtmModule() {
                   onClick={() => startTransition(() => setTab(item.key))}
                   className={cn(
                     "relative shrink-0 px-3 py-3 text-xs sm:px-4 sm:text-sm font-semibold transition-colors",
-                    active ? "text-[#E61E2A]" : "text-slate-500 hover:text-slate-800"
+                    active ? "text-[#F05232]" : "text-slate-500 hover:text-slate-800"
                   )}
                 >
                   {item.label}
                   {active && (
-                    <span className="absolute bottom-0 left-3 right-3 h-0.5 rounded-t-full bg-[#E61E2A]" />
+                    <span className="absolute bottom-0 left-3 right-3 h-0.5 rounded-t-full bg-[#F05232]" />
                   )}
                 </button>
               );

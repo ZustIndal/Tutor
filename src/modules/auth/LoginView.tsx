@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
@@ -11,12 +12,19 @@ import {
   Loader2,
   Sparkles,
   TrendingUp,
+  UserPlus,
   Video,
 } from "lucide-react";
 import { BRAND_CONFIG } from "@/lib/brand";
+import { ROLE_PORTAL_META } from "@/lib/navigation";
+import { UserRole } from "@/types";
 import { MentorArcLogo } from "@/components/brand/MentorArcLogo";
 import { LoginHeroIllustration } from "@/components/brand/HeroIllustrations";
-import { usePlatform } from "@/components/providers/PlatformProvider";
+import {
+  usePlatformData,
+  usePreferences,
+  useToasts,
+} from "@/components/providers/PlatformProvider";
 import { services } from "@/services";
 import { cn } from "@/lib/utils";
 import { ForgotPasswordModal } from "./ForgotPasswordModal";
@@ -42,7 +50,9 @@ const HERO_BULLETS = [
 
 export function LoginView() {
   const router = useRouter();
-  const { login, addToast } = usePlatform();
+  const { login } = usePreferences();
+  const { accounts, switchRoleDemo } = usePlatformData();
+  const { addToast } = useToasts();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -58,19 +68,21 @@ export function LoginView() {
   const handleQuickDemoLogin = async () => {
     setIsSubmitting(true);
     try {
-      const session = await services.auth.loginDemo();
-      login(session.token);
+      const session = await services.auth.loginDemo("tutor");
+      login(session.token, "tutor", session.account?.id);
       addToast({
-        title: `Welcome back, ${session.teacher.name}`,
-        description: "Loaded Lectures Acceptance workspace.",
+        title: `Welcome back, ${session.account?.name ?? session.teacher.name}`,
+        description: "Loaded Tutor TMS · Lectures Acceptance.",
         variant: "success",
+        category: "credentials",
       });
-      router.push("/lectures");
+      router.push(ROLE_PORTAL_META.tutor.homeHref);
     } catch (err) {
       addToast({
         title: "Demo login failed",
         description: err instanceof Error ? err.message : "Unable to start demo session.",
         variant: "error",
+        category: "credentials",
       });
       setIsSubmitting(false);
     }
@@ -85,6 +97,7 @@ export function LoginView() {
       title: "Demo credentials autofilled",
       description: "Click Login to enter your educator workspace.",
       variant: "info",
+      category: "credentials",
     });
   };
 
@@ -116,19 +129,51 @@ export function LoginView() {
     services.auth
       .login({ email: trimmedEmail, password })
       .then((session) => {
-        login(session.token);
+        const matchedAccount =
+          accounts.find(
+            (acc) => acc.email.toLowerCase() === trimmedEmail.toLowerCase()
+          ) ?? session.account;
+
+        if (matchedAccount?.status === "pending_approval") {
+          addToast({
+            title: "Account awaiting Admin approval",
+            description:
+              "Your tutor application is pending review by Academic Operations.",
+            variant: "info",
+            category: "credentials",
+          });
+          setIsSubmitting(false);
+          return;
+        }
+
+        if (matchedAccount?.status === "rejected") {
+          addToast({
+            title: "Account access declined",
+            description: "Please contact support or Admin Operations.",
+            variant: "error",
+            category: "credentials",
+          });
+          setIsSubmitting(false);
+          return;
+        }
+
+        const targetRole: UserRole = matchedAccount?.role ?? "tutor";
+        const targetMeta = ROLE_PORTAL_META[targetRole];
+        login(session.token, targetRole, matchedAccount?.id);
         addToast({
-          title: `Signed in as ${session.teacher.name}`,
-          description: `${BRAND_CONFIG.brandName} Teacher Management System`,
+          title: `Signed in as ${matchedAccount?.name ?? session.teacher.name}`,
+          description: `Opening ${targetMeta.label}`,
           variant: "success",
+          category: "credentials",
         });
-        router.push("/lectures");
+        router.push(targetMeta.homeHref);
       })
       .catch((err) => {
         addToast({
           title: "Sign in failed",
           description: err instanceof Error ? err.message : "Invalid credentials.",
           variant: "error",
+          category: "credentials",
         });
         setIsSubmitting(false);
       });
@@ -145,9 +190,9 @@ export function LoginView() {
           <button
             type="button"
             onClick={handleQuickDemoLogin}
-            className="group inline-flex items-center gap-1.5 rounded-full border border-slate-300/80 bg-white/80 px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs backdrop-blur-sm transition-all hover:border-[#EE4D62]/50 hover:bg-white hover:text-[#E61E2A] sm:px-3.5"
+            className="group inline-flex items-center gap-1.5 rounded-full border border-slate-300/80 bg-white/80 px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs backdrop-blur-sm transition-all hover:border-[#4F46E5]/50 hover:bg-white hover:text-[#F05232] sm:px-3.5"
           >
-            <Sparkles className="h-3.5 w-3.5 text-[#EE4D62]" />
+            <Sparkles className="h-3.5 w-3.5 text-[#4F46E5]" />
             <span>Quick Demo Login</span>
             <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
           </button>
@@ -156,7 +201,7 @@ export function LoginView() {
             Support:{" "}
             <a
               href={`mailto:${BRAND_CONFIG.support.email}`}
-              className="text-[#1A84E6] hover:underline"
+              className="text-[#0EA5E9] hover:underline"
             >
               {BRAND_CONFIG.support.email}
             </a>
@@ -192,7 +237,7 @@ export function LoginView() {
                       "peer block w-full rounded-xl border bg-white px-4 py-3.5 text-sm text-slate-900 outline-none transition-colors",
                       errors.email
                         ? "border-rose-500 focus:border-rose-600"
-                        : "border-slate-300 focus:border-[#1A84E6]"
+                        : "border-slate-300 focus:border-[#0EA5E9]"
                     )}
                   />
                   <label
@@ -205,7 +250,7 @@ export function LoginView() {
                       errors.email
                         ? "text-rose-600"
                         : emailFocused
-                        ? "text-[#1A84E6]"
+                        ? "text-[#0EA5E9]"
                         : "text-slate-500"
                     )}
                   >
@@ -238,7 +283,7 @@ export function LoginView() {
                       "peer block w-full rounded-xl border bg-white py-3.5 pl-4 pr-11 text-sm text-slate-900 outline-none transition-colors",
                       errors.password
                         ? "border-rose-500 focus:border-rose-600"
-                        : "border-slate-300 focus:border-[#1A84E6]"
+                        : "border-slate-300 focus:border-[#0EA5E9]"
                     )}
                   />
                   <label
@@ -251,7 +296,7 @@ export function LoginView() {
                       errors.password
                         ? "text-rose-600"
                         : passwordFocused
-                        ? "text-[#1A84E6]"
+                        ? "text-[#0EA5E9]"
                         : "text-slate-500"
                     )}
                   >
@@ -283,7 +328,7 @@ export function LoginView() {
                   <button
                     type="button"
                     onClick={autofillDemoCredentials}
-                    className="font-bold text-[#1A84E6] underline underline-offset-2 hover:text-blue-700"
+                    className="font-bold text-[#0EA5E9] underline underline-offset-2 hover:text-blue-700"
                   >
                     Autofill demo teacher credentials
                   </button>
@@ -301,7 +346,7 @@ export function LoginView() {
                 <button
                   type="button"
                   onClick={() => setForgotOpen(true)}
-                  className="text-xs font-semibold text-[#1A84E6] hover:underline"
+                  className="text-xs font-semibold text-[#0EA5E9] hover:underline"
                 >
                   Forgot Password?
                 </button>
@@ -310,7 +355,7 @@ export function LoginView() {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#EE4D62] px-5 text-sm font-bold text-white shadow-[0_10px_24px_-8px_rgba(238,77,98,0.65)] transition-all hover:bg-[#DF3B51] active:scale-[0.99] disabled:opacity-70"
+                className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#4F46E5] px-5 text-sm font-bold text-white shadow-[0_10px_24px_-8px_rgba(238,77,98,0.65)] transition-all hover:bg-[#4338CA] active:scale-[0.99] disabled:opacity-70"
               >
                 {isSubmitting ? (
                   <>
@@ -322,6 +367,38 @@ export function LoginView() {
                 )}
               </button>
             </form>
+
+            {/* Register & Multi-Role Portal Switcher */}
+            <div className="mt-5 border-t border-slate-100 pt-4 space-y-3">
+              <Link
+                href="/register"
+                className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50/80 py-2.5 text-xs font-bold text-slate-800 transition-colors hover:border-[#0EA5E9]/40 hover:bg-blue-50/60 hover:text-[#0EA5E9]"
+              >
+                <UserPlus className="h-3.5 w-3.5" />
+                <span>Register as Tutor, Student, or Parent</span>
+              </Link>
+
+              <div>
+                <p className="mb-1.5 text-center text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  Instant Demo Portals
+                </p>
+                <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+                  {(["tutor", "student", "parent", "admin"] as UserRole[]).map((r) => (
+                    <button
+                      key={r}
+                      type="button"
+                      onClick={() => {
+                        switchRoleDemo(r);
+                        router.push(ROLE_PORTAL_META[r].homeHref);
+                      }}
+                      className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[11px] font-bold capitalize text-slate-700 hover:border-[#4F46E5]/50 hover:bg-rose-50/60 hover:text-[#F05232]"
+                    >
+                      {r}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 

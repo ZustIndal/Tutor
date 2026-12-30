@@ -4,21 +4,30 @@ import React, { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { BookOpen, MessageSquareHeart } from "lucide-react";
 import { BRAND_CONFIG } from "@/lib/brand";
+import dynamic from "next/dynamic";
 import { CurriculumRegion, ReleaseNoteRegion, TestBlueprintDoc } from "@/types";
 import { CURRICULUM_REGIONS } from "@/data";
-import { usePlatform } from "@/components/providers/PlatformProvider";
+import {
+  usePreferences,
+  useToasts,
+} from "@/components/providers/PlatformProvider";
 import { HubTopBar } from "./HubTopBar";
 import { AccordionId, HubNavbar, HubSectionView } from "./HubNavbar";
 import { HubCurriculumAccordions } from "./HubCurriculumAccordions";
 import { HubEditorialSection } from "./HubEditorialSection";
 import { HubStaticSections } from "./HubStaticSections";
 import { HubFooter } from "./HubFooter";
-import { HubModals } from "./HubModals";
+
+const HubModals = dynamic(
+  () => import("./HubModals").then((m) => m.HubModals),
+  { ssr: false }
+);
 
 export function ResourceHubModule() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { teacher, logout, addToast } = usePlatform();
+  const { teacher, logout } = usePreferences();
+  const { addToast } = useToasts();
 
   const [activeNav, setActiveNav] = useState<HubSectionView>("home");
   const [openAccordion, setOpenAccordion] = useState<AccordionId | null>("curriculum");
@@ -43,12 +52,16 @@ export function ResourceHubModule() {
 
   const handleSignOut = () => {
     logout();
-    addToast({ title: "Signed out of MentorArc", variant: "info" });
+    addToast({
+      title: "Signed out of MentorArc",
+      variant: "info",
+      category: "credentials",
+    });
     router.push("/login");
   };
 
   return (
-    <div className="flex min-h-[100dvh] flex-col bg-[#F8FAFC] text-[#0F172A]">
+    <div className="flex min-h-[100dvh] flex-col bg-[#F7F7FC] text-[#141226]">
       <HubTopBar teacherName={teacher.name} onSignOut={handleSignOut} />
 
       <HubNavbar
@@ -64,7 +77,7 @@ export function ResourceHubModule() {
         <section className="rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-8 shadow-xs">
           <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-3 py-1 text-xs font-bold text-[#E61E2A]">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-3 py-1 text-xs font-bold text-[#F05232]">
                 <BookOpen className="h-3.5 w-3.5" />
                 {BRAND_CONFIG.brandName} Educator Knowledge Portal
               </span>
@@ -78,9 +91,9 @@ export function ResourceHubModule() {
             <button
               type="button"
               onClick={() => setFeedbackOpen(true)}
-              className="inline-flex shrink-0 items-center gap-2 self-start rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-bold text-slate-800 hover:border-[#EE4D62] hover:bg-rose-50 hover:text-[#E61E2A]"
+              className="inline-flex shrink-0 items-center gap-2 self-start rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-bold text-slate-800 hover:border-[#4F46E5] hover:bg-rose-50 hover:text-[#F05232]"
             >
-              <MessageSquareHeart className="h-4 w-4 text-[#EE4D62]" />
+              <MessageSquareHeart className="h-4 w-4 text-[#4F46E5]" />
               Rate Content Quality
             </button>
           </div>

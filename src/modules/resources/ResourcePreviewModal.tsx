@@ -3,7 +3,7 @@
 import React from "react";
 import { Download } from "lucide-react";
 import { ResourceItem } from "@/types";
-import { usePlatform } from "@/components/providers/PlatformProvider";
+import { useToasts } from "@/components/providers/PlatformProvider";
 import { ModalDialog } from "@/components/ui/ModalDialog";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { downloadTextFile } from "@/lib/utils";
@@ -14,7 +14,7 @@ interface ResourcePreviewModalProps {
 }
 
 export function ResourcePreviewModal({ item, onClose }: ResourcePreviewModalProps) {
-  const { addToast } = usePlatform();
+  const { addToast } = useToasts();
   if (!item) return null;
 
   return (
@@ -47,7 +47,7 @@ export function ResourcePreviewModal({ item, onClose }: ResourcePreviewModalProp
               variant: "success",
             });
           }}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-[#1A84E6] px-4 py-2 text-xs font-bold text-white hover:bg-blue-700"
+          className="inline-flex items-center gap-1.5 rounded-xl bg-[#0EA5E9] px-4 py-2 text-xs font-bold text-white hover:bg-blue-700"
         >
           <Download className="h-3.5 w-3.5" />
           Download Material

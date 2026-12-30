@@ -46,7 +46,7 @@ export const EarningsSummaryCard = React.memo(function EarningsSummaryCard() {
         </div>
         <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
           <div
-            className="h-full rounded-full bg-gradient-to-r from-[#1A84E6] to-[#0D94B0]"
+            className="h-full rounded-full bg-gradient-to-r from-[#0EA5E9] to-[#0D94B0]"
             style={{ width: `${hoursPct}%` }}
           />
         </div>
@@ -79,7 +79,7 @@ export const EarningsSummaryCard = React.memo(function EarningsSummaryCard() {
                   width={barW}
                   height={barH}
                   rx={8}
-                  fill={isCurrent ? "#EE4D62" : "#CBD5E1"}
+                  fill={isCurrent ? "#4F46E5" : "#CBD5E1"}
                 />
                 <text
                   x={x + barW / 2}
@@ -87,7 +87,7 @@ export const EarningsSummaryCard = React.memo(function EarningsSummaryCard() {
                   textAnchor="middle"
                   fontSize="10"
                   fontWeight="700"
-                  fill={isCurrent ? "#E61E2A" : "#64748B"}
+                  fill={isCurrent ? "#F05232" : "#64748B"}
                 >
                   ${pt.amount}
                 </text>

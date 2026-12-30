@@ -14,13 +14,13 @@ export function HubStaticSections({ activeNav, onBackHome }: HubStaticSectionsPr
       <section className="space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="flex items-center gap-2 text-lg font-extrabold text-slate-900">
-            <ShieldCheck className="h-5 w-5 text-[#1A84E6]" />
+            <ShieldCheck className="h-5 w-5 text-[#0EA5E9]" />
             Educator Academic &amp; Delivery Policies
           </h2>
           <button
             type="button"
             onClick={onBackHome}
-            className="text-xs font-bold text-[#1A84E6] hover:underline"
+            className="text-xs font-bold text-[#0EA5E9] hover:underline"
           >
             ← Back to Hub Home
           </button>
@@ -51,7 +51,7 @@ export function HubStaticSections({ activeNav, onBackHome }: HubStaticSectionsPr
           <button
             type="button"
             onClick={onBackHome}
-            className="text-xs font-bold text-[#1A84E6] hover:underline"
+            className="text-xs font-bold text-[#0EA5E9] hover:underline"
           >
             ← Back to Hub Home
           </button>
@@ -76,13 +76,13 @@ export function HubStaticSections({ activeNav, onBackHome }: HubStaticSectionsPr
       <section className="space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="flex items-center gap-2 text-lg font-extrabold text-slate-900">
-            <Newspaper className="h-5 w-5 text-[#EE4D62]" />
+            <Newspaper className="h-5 w-5 text-[#4F46E5]" />
             MentorArc Pedagogy Blog
           </h2>
           <button
             type="button"
             onClick={onBackHome}
-            className="text-xs font-bold text-[#1A84E6] hover:underline"
+            className="text-xs font-bold text-[#0EA5E9] hover:underline"
           >
             ← Back to Hub Home
           </button>
@@ -93,7 +93,7 @@ export function HubStaticSections({ activeNav, onBackHome }: HubStaticSectionsPr
               key={post.title}
               className="rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs"
             >
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#EE4D62]">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#4F46E5]">
                 {post.readTime} · {post.author}
               </span>
               <h3 className="mt-2 text-base font-extrabold text-slate-900">

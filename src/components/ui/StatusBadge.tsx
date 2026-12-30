@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 type Tone = "emerald" | "amber" | "rose" | "blue" | "cyan" | "slate";
 
 const STATUS_TONE_MAP: Record<string, Tone> = {
+  Active: "emerald",
   Accepted: "emerald",
   Confirmed: "emerald",
   Submitted: "emerald",
@@ -15,6 +16,7 @@ const STATUS_TONE_MAP: Record<string, Tone> = {
   "Live Now": "rose",
   Open: "amber",
   Pending: "amber",
+  "Pending Approval": "amber",
   Scheduled: "amber",
   "In Review": "amber",
   Assigned: "amber",
@@ -32,8 +34,8 @@ const STATUS_TONE_MAP: Record<string, Tone> = {
 const TONE_STYLES: Record<Tone, string> = {
   emerald: "bg-emerald-50 text-emerald-700 border-emerald-200",
   amber: "bg-amber-50 text-amber-700 border-amber-200",
-  rose: "bg-rose-50 text-[#E61E2A] border-rose-200",
-  blue: "bg-blue-50 text-[#1A84E6] border-blue-200",
+  rose: "bg-rose-50 text-[#F05232] border-rose-200",
+  blue: "bg-blue-50 text-[#0EA5E9] border-blue-200",
   cyan: "bg-cyan-50 text-[#0D94B0] border-cyan-200",
   slate: "bg-slate-100 text-slate-700 border-slate-200",
 };

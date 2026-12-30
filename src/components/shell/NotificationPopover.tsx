@@ -10,7 +10,7 @@ import {
   FileCheck2,
   Sparkles,
 } from "lucide-react";
-import { usePlatform } from "@/components/providers/PlatformProvider";
+import { usePlatformData } from "@/components/providers/PlatformProvider";
 import { cn } from "@/lib/utils";
 
 export function NotificationPopover() {
@@ -20,7 +20,7 @@ export function NotificationPopover() {
     unreadNotificationsCount,
     markNotificationRead,
     markAllNotificationsRead,
-  } = usePlatform();
+  } = usePlatformData();
 
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -46,11 +46,11 @@ export function NotificationPopover() {
   const iconForCategory = (cat: string) => {
     switch (cat) {
       case "demo":
-        return <Sparkles className="h-4 w-4 text-[#EE4D62]" />;
+        return <Sparkles className="h-4 w-4 text-[#4F46E5]" />;
       case "homework":
         return <FileCheck2 className="h-4 w-4 text-emerald-600" />;
       case "ptm":
-        return <CalendarClock className="h-4 w-4 text-[#1A84E6]" />;
+        return <CalendarClock className="h-4 w-4 text-[#0EA5E9]" />;
       default:
         return <BookOpen className="h-4 w-4 text-[#0D94B0]" />;
     }
@@ -67,7 +67,7 @@ export function NotificationPopover() {
       >
         <Bell className="h-4 w-4" />
         {unreadNotificationsCount > 0 && (
-          <span className="tabular-nums absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#EE4D62] px-1 text-[10px] font-bold text-white shadow-sm">
+          <span className="tabular-nums absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#4F46E5] px-1 text-[10px] font-bold text-white shadow-sm">
             {unreadNotificationsCount}
           </span>
         )}
@@ -90,7 +90,7 @@ export function NotificationPopover() {
               type="button"
               onClick={markAllNotificationsRead}
               disabled={unreadNotificationsCount === 0}
-              className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-[#1A84E6] transition-colors hover:bg-blue-50 disabled:opacity-40"
+              className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-[#0EA5E9] transition-colors hover:bg-blue-50 disabled:opacity-40"
             >
               <CheckCheck className="h-3.5 w-3.5" />
               Mark all read
@@ -123,7 +123,7 @@ export function NotificationPopover() {
                       {item.title}
                     </p>
                     {!item.read && (
-                      <span className="h-2 w-2 shrink-0 rounded-full bg-[#EE4D62]" />
+                      <span className="h-2 w-2 shrink-0 rounded-full bg-[#4F46E5]" />
                     )}
                   </div>
                   <p className="mt-0.5 line-clamp-2 text-[11px] text-slate-600">

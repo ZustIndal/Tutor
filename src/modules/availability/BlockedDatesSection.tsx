@@ -30,7 +30,7 @@ export function BlockedDatesSection({
   return (
     <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
       <div className="flex items-center gap-2">
-        <CalendarOff className="h-4 w-4 text-[#EE4D62]" />
+        <CalendarOff className="h-4 w-4 text-[#4F46E5]" />
         <h2 className="text-sm font-bold text-slate-900">
           Time Off &amp; Blocked Vacation Windows
         </h2>
@@ -106,7 +106,7 @@ export function BlockedDatesSection({
                 type="button"
                 onClick={() => onRemove(b.id)}
                 aria-label={`Remove blocked dates ${b.reason}`}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-[#E61E2A]"
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-[#F05232]"
               >
                 <Trash2 className="h-4 w-4" />
               </button>

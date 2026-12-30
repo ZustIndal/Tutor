@@ -1,4 +1,4 @@
-# MentorArc — Dual-Portal Online Teaching Platform
+# MentorArc — Multi-Role Online Teaching Platform
 
 Built with **Next.js (App Router)**, **React**, **TypeScript**, **Tailwind CSS**, and **Lucide Icons**.
 
@@ -34,16 +34,16 @@ npm run typecheck
     │       ├── mock/            # Local in-browser mock implementation
     │       └── http/            # REST API implementation targeting your backend
     │
-    ├── app/                     # Next.js App Router (thin route entrypoints only)
-    ├── modules/                 # Feature UI modules (auth, dashboard, lectures, resources, ptm, homework, demos, availability, classroom, ai, hub)
+    ├── app/                     # Next.js App Router (thin route entrypoints: /login, /register, /classroom, /admin, /student, /parent, /lectures, ...)
+    ├── modules/                 # Feature UI modules (auth, admin, classroom, student, parent, dashboard, lectures, resources, ptm, homework, demos, availability, ai, hub)
     ├── components/
     │   ├── brand/               # MentorArcLogo, HeroIllustrations
     │   ├── providers/           # Split ToastProvider, OverlayProvider, and PlatformProvider (prevents unnecessary re-renders)
-    │   ├── shell/               # GlassHeader, CollapsibleSidebar, LazyOverlays, CommandPalette, NotificationPopover, StudentConnectDrawer, AccountSettingsModal
+    │   ├── shell/               # GlassHeader, RolePortalLayout, CollapsibleSidebar, LazyOverlays, CommandPalette, NotificationPopover, StudentConnectDrawer, AccountSettingsModal
     │   └── ui/                  # StatusBadge, ModalDialog, SlideDrawer, PageHeader, TimezoneValue, ToastContainer
-    ├── data/                    # Seed datasets separated by feature (*.data.ts)
-    ├── types/                   # Domain TypeScript interfaces (tms.ts, messaging.ts, hub.ts)
-    └── lib/                     # brand.ts (BRAND_CONFIG), utils.ts (CSV, .ics, timezone math), navigation.ts
+    ├── data/                    # Seed datasets separated by feature (accounts.data.ts, lectures.data.ts, ...)
+    ├── types/                   # Domain TypeScript interfaces (roles.ts, tms.ts, messaging.ts, hub.ts)
+    └── lib/                     # brand.ts (BRAND_CONFIG), utils.ts (CSV, .ics, timezone math), navigation.ts (ROLE_PORTAL_META)
 ```
 
 ---
@@ -72,4 +72,9 @@ npm run typecheck
 | **Top header, timezone switcher, command palette, or sidebar links** | `src/components/shell/*` & `src/lib/navigation.ts` |
 | **Seed data for Lectures, PTMs, Homework, Demos, Hub, etc.** | `src/data/<module>.data.ts` |
 | **Any Data Table, Mobile Card, Modal, or Slide-Over Drawer** | `src/modules/<module>/<SpecificComponent>.tsx` |
+| **Registration & Multi-Role Login UI** | `src/modules/auth/RegisterView.tsx` & `LoginView.tsx` |
+| **Admin Governance (Tutor Approvals, Resource Review, Directory)** | `src/modules/admin/*` (`/admin`) |
+| **Student Learning Portal (Classes, Submit Homework, Study Library)** | `src/modules/student/*` (`/student`) |
+| **Secure Live Classroom (Video/Audio, Synced Whiteboard, Waiting Room)** | `src/modules/classroom/*` (`/classroom` & `/tutor-connect`) |
+| **Parent Portal (Child Progress, Request PTM, Book Trial Demo)** | `src/modules/parent/*` (`/parent`) |
 | **Virtual AI Tutor response templates (or plug in Gemini API)** | `src/modules/ai/ai-response-generator.ts` |

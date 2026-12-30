@@ -99,7 +99,7 @@ export const PtmTable = React.memo(function PtmTable({
                     e.stopPropagation();
                     onOpenFeedback(row);
                   }}
-                  className="inline-flex items-center gap-1 rounded-lg bg-blue-50 px-2.5 py-1 text-[11px] font-bold text-[#1A84E6] hover:bg-blue-100"
+                  className="inline-flex items-center gap-1 rounded-lg bg-blue-50 px-2.5 py-1 text-[11px] font-bold text-[#0EA5E9] hover:bg-blue-100"
                 >
                   <MessageSquarePlus className="h-3.5 w-3.5" />
                   {row.feedbackStatus === "Submitted" ? "View / Edit" : "Add Feedback"}

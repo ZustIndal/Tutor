@@ -7,6 +7,7 @@ import {
   NotificationItem,
   PtmFeedbackDraft,
   PtmRecord,
+  RegisteredAccount,
   ResourceItem,
   ResourceStatus,
   SlotStatus,
@@ -45,8 +46,21 @@ export interface IResourcesService {
   advanceStatus(id: string): Promise<ResourceItem>;
 }
 
+export interface CreatePtmRequestPayload {
+  studentName: string;
+  studentId: string;
+  parentName: string;
+  grade: string;
+  subject: string;
+  meetingDate: string;
+  meetingTimeIST: string;
+  studentTimezone: PtmRecord["studentTimezone"];
+  performanceNote: string;
+}
+
 export interface IPtmService {
   list(): Promise<PtmRecord[]>;
+  requestPtm(payload: CreatePtmRequestPayload): Promise<PtmRecord>;
   submitFeedback(
     id: string,
     feedback: PtmFeedbackDraft,
@@ -54,8 +68,23 @@ export interface IPtmService {
   ): Promise<PtmRecord>;
 }
 
+export interface CreateDemoRequestPayload {
+  studentName: string;
+  parentName: string;
+  grade: string;
+  subject: string;
+  topic: string;
+  date: string;
+  timeIST: string;
+  studentTimezone: DemoRequest["studentTimezone"];
+  learningGoals: string[];
+  preferredPace: DemoRequest["preferredPace"];
+  notes: string;
+}
+
 export interface IDemosService {
   list(): Promise<DemoRequest[]>;
+  requestDemo(payload: CreateDemoRequestPayload): Promise<DemoRequest>;
   updateStatus(id: string, status: DemoRequest["status"]): Promise<DemoRequest>;
 }
 
@@ -67,6 +96,7 @@ export type CreateHomeworkPayload = Omit<
 export interface IHomeworkService {
   list(): Promise<HomeworkItem[]>;
   create(payload: CreateHomeworkPayload): Promise<HomeworkItem>;
+  submitWork(id: string, submissionSummary: string): Promise<HomeworkItem>;
   grade(
     id: string,
     payload: { score: number; feedbackNote: string }
@@ -93,6 +123,12 @@ export interface INotificationsService {
   markAllRead(): Promise<void>;
 }
 
+export interface IAdminService {
+  listAccounts(): Promise<RegisteredAccount[]>;
+  approveTutor(accountId: string): Promise<RegisteredAccount>;
+  rejectTutor(accountId: string): Promise<RegisteredAccount>;
+}
+
 export interface IBackendServices {
   auth: IAuthService;
   lectures: ILecturesService;
@@ -103,4 +139,5 @@ export interface IBackendServices {
   availability: IAvailabilityService;
   messaging: IMessagingService;
   notifications: INotificationsService;
+  admin: IAdminService;
 }

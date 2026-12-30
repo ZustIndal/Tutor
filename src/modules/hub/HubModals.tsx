@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Download, Star } from "lucide-react";
 import { BRAND_CONFIG } from "@/lib/brand";
 import { CurriculumRegion, ReleaseNoteRegion, TestBlueprintDoc } from "@/types";
-import { usePlatform } from "@/components/providers/PlatformProvider";
+import { useToasts } from "@/components/providers/PlatformProvider";
 import { ModalDialog } from "@/components/ui/ModalDialog";
 import { cn, downloadTextFile } from "@/lib/utils";
 
@@ -34,7 +34,7 @@ export function HubModals({
   feedbackOpen,
   onCloseFeedback,
 }: HubModalsProps) {
-  const { addToast } = usePlatform();
+  const { addToast } = useToasts();
   const [feedbackStars, setFeedbackStars] = useState(5);
   const [feedbackComment, setFeedbackComment] = useState("");
 
@@ -69,7 +69,7 @@ export function HubModals({
         closeLabel="Close syllabus modal"
         badge={
           selectedRegion && (
-            <span className="rounded bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-[#E61E2A]">
+            <span className="rounded bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-[#F05232]">
               {selectedRegion.badge}
             </span>
           )
@@ -113,7 +113,7 @@ export function HubModals({
               <button
                 type="button"
                 onClick={() => handleDownloadSyllabus(selectedRegion)}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#EE4D62] px-4 py-2 text-xs font-bold text-white hover:bg-[#DF3B51]"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#4F46E5] px-4 py-2 text-xs font-bold text-white hover:bg-[#4338CA]"
               >
                 <Download className="h-3.5 w-3.5" />
                 Download Syllabus (.md)
@@ -160,7 +160,7 @@ export function HubModals({
                   );
                   addToast({ title: "Exam blueprint downloaded", variant: "success" });
                 }}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#1A84E6] px-4 py-2 text-xs font-bold text-white"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#0EA5E9] px-4 py-2 text-xs font-bold text-white"
               >
                 <Download className="h-3.5 w-3.5" />
                 Download Blueprint
@@ -181,7 +181,7 @@ export function HubModals({
         closeLabel="Close release notes"
         badge={
           selectedReleaseNote && (
-            <span className="rounded bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-[#E61E2A]">
+            <span className="rounded bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-[#F05232]">
               {selectedReleaseNote.code} · {selectedReleaseNote.version}
             </span>
           )
@@ -209,7 +209,7 @@ export function HubModals({
           <Link
             href="/virtual-tutor"
             onClick={onCloseLessonPlans}
-            className="rounded-xl bg-[#EE4D62] px-4 py-2 text-xs font-bold text-white"
+            className="rounded-xl bg-[#4F46E5] px-4 py-2 text-xs font-bold text-white"
           >
             Open Virtual AI Tutor
           </Link>
@@ -257,7 +257,7 @@ export function HubModals({
             value={feedbackComment}
             onChange={(e) => setFeedbackComment(e.target.value)}
             placeholder="Share notes on curriculum alignment, answer keys, or regional tests..."
-            className="w-full rounded-xl border border-slate-200 bg-white p-3 text-sm focus:border-[#1A84E6] focus:outline-none"
+            className="w-full rounded-xl border border-slate-200 bg-white p-3 text-sm focus:border-[#0EA5E9] focus:outline-none"
           />
           <div className="flex justify-end gap-2">
             <button
@@ -269,7 +269,7 @@ export function HubModals({
             </button>
             <button
               type="submit"
-              className="rounded-xl bg-[#EE4D62] px-5 py-2 text-xs font-bold text-white hover:bg-[#DF3B51]"
+              className="rounded-xl bg-[#4F46E5] px-5 py-2 text-xs font-bold text-white hover:bg-[#4338CA]"
             >
               Submit Feedback
             </button>

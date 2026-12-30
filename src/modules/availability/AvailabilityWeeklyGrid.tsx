@@ -105,7 +105,7 @@ export const AvailabilityWeeklyGrid = React.memo(function AvailabilityWeeklyGrid
                 className={cn(
                   "shrink-0 rounded-xl border px-3 py-2 text-xs font-bold transition-colors",
                   mobileDay === day
-                    ? "border-[#EE4D62] bg-rose-50 text-[#E61E2A]"
+                    ? "border-[#4F46E5] bg-rose-50 text-[#F05232]"
                     : "border-slate-200 bg-white text-slate-600"
                 )}
               >

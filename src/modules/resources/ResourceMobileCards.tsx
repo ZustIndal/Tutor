@@ -38,7 +38,7 @@ export function ResourceMobileCards({
                 type="button"
                 onClick={() => onDelete(item.id)}
                 aria-label={`Delete ${item.title}`}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-[#E61E2A]"
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-[#F05232]"
               >
                 <Trash2 className="h-4 w-4" />
               </button>
@@ -87,7 +87,7 @@ export function ResourceMobileCards({
             <button
               type="button"
               onClick={() => onPreview(item)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-blue-50 px-3 py-1.5 text-xs font-bold text-[#1A84E6] hover:bg-blue-100"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-blue-50 px-3 py-1.5 text-xs font-bold text-[#0EA5E9] hover:bg-blue-100"
             >
               <Eye className="h-3.5 w-3.5" />
               Preview Material

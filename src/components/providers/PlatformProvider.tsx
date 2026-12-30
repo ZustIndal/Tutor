@@ -14,21 +14,27 @@ import {
   AiToolPreset,
   AttendanceStatus,
   AvailabilityState,
+  ClassroomRoom,
   DemoRequest,
   HomeworkItem,
   LectureRequest,
   NotificationItem,
   PtmFeedbackDraft,
   PtmRecord,
+  RegisterAccountPayload,
+  RegisteredAccount,
   ResourceItem,
   ResourceStatus,
   SlotStatus,
   StudentThread,
+  UserRole,
 } from "@/types";
 import {
   DASHBOARD_SEED,
   DAYS_OF_WEEK,
+  INITIAL_ACCOUNTS,
   INITIAL_AVAILABILITY,
+  INITIAL_CLASSROOMS,
   INITIAL_DEMOS,
   INITIAL_HOMEWORK,
   INITIAL_LECTURES,
@@ -37,6 +43,7 @@ import {
   INITIAL_RESOURCES,
   INITIAL_THREADS,
 } from "@/data";
+import { CreateDemoRequestPayload, CreatePtmRequestPayload } from "@/services";
 import { safeStorage } from "@/lib/utils";
 import { isApiMode, registerAuthTokenGetter, services } from "@/services";
 import { resetMockStore } from "@/services/adapters/mock/mock-services";
@@ -49,11 +56,14 @@ export type { ToastMessage };
 interface PreferencesState {
   isAuthenticated: boolean;
   authToken: string | null;
+  activeRole: UserRole;
+  activeAccountId: string;
   timezone: TimezoneCode;
   density: DensityMode;
 }
 
 interface DomainDataState {
+  accounts: RegisteredAccount[];
   lectures: LectureRequest[];
   resources: ResourceItem[];
   ptms: PtmRecord[];
@@ -73,6 +83,8 @@ function getInitialPreferences(): PreferencesState {
   return {
     isAuthenticated: false,
     authToken: null,
+    activeRole: "tutor",
+    activeAccountId: INITIAL_ACCOUNTS[0].id,
     timezone: BRAND_CONFIG.defaultTeacher.primaryTimezone,
     density: "comfortable",
   };
@@ -80,6 +92,7 @@ function getInitialPreferences(): PreferencesState {
 
 function getInitialDomainData(): DomainDataState {
   return {
+    accounts: INITIAL_ACCOUNTS,
     lectures: INITIAL_LECTURES,
     resources: INITIAL_RESOURCES,
     ptms: INITIAL_PTMS,
@@ -95,10 +108,12 @@ function getInitialDomainData(): DomainDataState {
 interface PreferencesContextValue {
   hydrated: boolean;
   isAuthenticated: boolean;
+  activeRole: UserRole;
+  activeAccountId: string;
   teacher: typeof BRAND_CONFIG.defaultTeacher;
   timezone: TimezoneCode;
   density: DensityMode;
-  login: (token?: string) => void;
+  login: (token?: string, role?: UserRole, accountId?: string) => void;
   logout: () => void;
   setTimezone: (tz: TimezoneCode) => void;
   setDensity: (density: DensityMode) => void;
@@ -106,9 +121,26 @@ interface PreferencesContextValue {
 
 interface PlatformDataContextValue extends DomainDataState {
   isSyncing: boolean;
+  currentAccount: RegisteredAccount;
+  classrooms: ClassroomRoom[];
   unreadNotificationsCount: number;
   unreadMessagesCount: number;
   resetDemoData: () => void;
+  switchRoleDemo: (role: UserRole) => RegisteredAccount;
+  registerAccount: (payload: RegisterAccountPayload) => {
+    account: RegisteredAccount;
+    requiresApproval: boolean;
+  };
+  approveTutorApplication: (accountId: string) => void;
+  rejectTutorApplication: (accountId: string) => void;
+  assignStudentToTutor: (
+    studentId: string,
+    tutorId: string | null,
+    subject?: string
+  ) => void;
+  submitStudentHomework: (id: string, submissionSummary: string) => void;
+  requestParentPtm: (payload: CreatePtmRequestPayload) => void;
+  requestParentDemo: (payload: CreateDemoRequestPayload) => void;
   updateSlotStatus: (lectureId: string, slotId: string, status: SlotStatus) => void;
   proposeSlotReschedule: (
     lectureId: string,
@@ -182,10 +214,13 @@ function PlatformProvidersInner({ children }: { children: React.ReactNode }) {
       setPrefs((prev) => ({
         isAuthenticated: saved.isAuthenticated ?? prev.isAuthenticated,
         authToken: saved.authToken ?? prev.authToken,
+        activeRole: saved.activeRole ?? prev.activeRole,
+        activeAccountId: saved.activeAccountId ?? prev.activeAccountId,
         timezone: saved.timezone ?? prev.timezone,
         density: saved.density ?? prev.density,
       }));
       setData((prev) => ({
+        accounts: saved.accounts ?? prev.accounts,
         lectures: saved.lectures ?? prev.lectures,
         resources: saved.resources ?? prev.resources,
         ptms: saved.ptms ?? prev.ptms,
@@ -260,9 +295,18 @@ function PlatformProvidersInner({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener("pagehide", flush);
   }, []);
 
-  const login = useCallback((token = "demo-session-token") => {
-    setPrefs((prev) => ({ ...prev, isAuthenticated: true, authToken: token }));
-  }, []);
+  const login = useCallback(
+    (token = "demo-session-token", role: UserRole = "tutor", accountId?: string) => {
+      setPrefs((prev) => ({
+        ...prev,
+        isAuthenticated: true,
+        authToken: token,
+        activeRole: role,
+        activeAccountId: accountId ?? prev.activeAccountId,
+      }));
+    },
+    []
+  );
 
   const logout = useCallback(() => {
     void services.auth.logout().catch(() => {});
@@ -301,15 +345,400 @@ function PlatformProvidersInner({ children }: { children: React.ReactNode }) {
       ...getInitialPreferences(),
       isAuthenticated: prev.isAuthenticated,
       authToken: prev.authToken,
+      activeRole: prev.activeRole,
+      activeAccountId: prev.activeAccountId,
     }));
     setData(getInitialDomainData());
     safeStorage.remove(STORAGE_KEY);
     addToast({
       title: "Demo data restored",
-      description: "All schedules, grades, resources, and preferences reset to defaults.",
+      description: "All schedules, grades, resources, accounts, and preferences reset.",
       variant: "success",
     });
   }, [addToast]);
+
+  const currentAccount = useMemo(
+    () =>
+      data.accounts.find((a) => a.id === prefs.activeAccountId) ??
+      data.accounts.find((a) => a.role === prefs.activeRole) ??
+      data.accounts[0],
+    [data.accounts, prefs.activeAccountId, prefs.activeRole]
+  );
+
+  // Dynamically derive live classrooms from Admin-assigned students + batch rooms
+  const classrooms = useMemo<ClassroomRoom[]>(() => {
+    const derivedRooms: ClassroomRoom[] = [];
+    const seenStudentNames = new Set<string>();
+    const assignedStudents = data.accounts.filter(
+      (acc) => acc.role === "student" && Boolean(acc.assignedTutorId)
+    );
+
+    assignedStudents.forEach((student) => {
+      const normalizedName = student.name.toLowerCase();
+      seenStudentNames.add(normalizedName);
+      const template = INITIAL_CLASSROOMS.find(
+        (r) =>
+          r.participants <= 2 &&
+          r.studentName.toLowerCase() === normalizedName
+      );
+      const assignedTutor = data.accounts.find(
+        (a) => a.id === student.assignedTutorId
+      );
+      const numericPart =
+        student.id.replace(/\D/g, "").slice(-4).padStart(4, "0") || "8841";
+      const firstLecture = data.lectures.find(
+        (l) => l.studentName.toLowerCase() === normalizedName
+      );
+
+      if (template) {
+        derivedRooms.push({
+          ...template,
+          tutorName:
+            assignedTutor?.name ??
+            student.assignedTutorName ??
+            template.tutorName,
+          subject: student.assignedSubject ?? template.subject,
+          studentTimezone: student.timezone ?? template.studentTimezone,
+        });
+      } else {
+        derivedRooms.push({
+          id: `RM-${student.id}`,
+          roomCode: `ARC-${numericPart}-LIVE`,
+          studentId: student.id,
+          studentName: student.name,
+          tutorName:
+            assignedTutor?.name ??
+            student.assignedTutorName ??
+            BRAND_CONFIG.defaultTeacher.name,
+          subject:
+            student.assignedSubject ?? firstLecture?.subject ?? "Mathematics",
+          topic:
+            firstLecture?.courseName ??
+            `${student.assignedSubject ?? "Live"} 1-on-1 Coaching`,
+          date: firstLecture?.startDate ?? "2026-12-29",
+          startTimeIST: firstLecture?.preferredTimings.timeIST ?? "19:00",
+          studentTimezone: student.timezone ?? "IST",
+          status: "Scheduled",
+          whiteboardReady: true,
+          avChecked: true,
+          participants: 2,
+          passcode: numericPart,
+          waitingRoomEnabled: true,
+          encryptionLabel: "DTLS-SRTP · E2EE Verified",
+        });
+      }
+    });
+
+    // Preserve multi-seat demo batch rooms (participants > 2) for batch chat workflows
+    INITIAL_CLASSROOMS.forEach((room) => {
+      if (
+        room.participants > 2 &&
+        !seenStudentNames.has(room.studentName.toLowerCase())
+      ) {
+        derivedRooms.push(room);
+      }
+    });
+
+    return derivedRooms;
+  }, [data.accounts, data.lectures]);
+
+  const switchRoleDemo = useCallback(
+    (role: UserRole): RegisteredAccount => {
+      const target =
+        data.accounts.find((a) => a.role === role && a.status === "active") ??
+        data.accounts[0];
+      setPrefs((prev) => ({
+        ...prev,
+        isAuthenticated: true,
+        authToken: `demo-${role}-token`,
+        activeRole: role,
+        activeAccountId: target.id,
+        timezone: target.timezone,
+      }));
+      addToast({
+        title: `Switched to ${role.toUpperCase()} view`,
+        description: `Signed in as ${target.name}`,
+        variant: "info",
+      });
+      return target;
+    },
+    [data.accounts, addToast]
+  );
+
+  const registerAccount = useCallback(
+    (payload: RegisterAccountPayload) => {
+      const requiresApproval = payload.role === "tutor";
+      const parts = payload.name.trim().split(/\s+/).filter(Boolean);
+      const initials =
+        parts.length >= 2
+          ? `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase()
+          : (parts[0]?.slice(0, 2) ?? "MA").toUpperCase();
+
+      const created: RegisteredAccount = {
+        id: `USR-${Math.floor(500 + Math.random() * 499)}`,
+        name: payload.name.trim(),
+        initials,
+        email: payload.email.trim(),
+        role: payload.role,
+        status: requiresApproval ? "pending_approval" : "active",
+        timezone: payload.timezone,
+        subjects: payload.subjects,
+        grade: payload.grade,
+        parentEmail: payload.parentEmail,
+        linkedStudentName: payload.linkedStudentName,
+        bio: payload.bio,
+        createdAt: new Date().toISOString().slice(0, 10),
+      };
+
+      setData((prev) => ({
+        ...prev,
+        accounts: [created, ...prev.accounts],
+        notifications: [
+          {
+            id: `NOTIF-${Date.now()}`,
+            title: requiresApproval
+              ? `New Tutor Application: ${created.name}`
+              : `New ${created.role} Registered: ${created.name}`,
+            description: requiresApproval
+              ? `Awaiting Admin review in /admin (${created.subjects?.join(", ") || "General"})`
+              : `Activated immediately (${created.timezone})`,
+            category: "demo" as const,
+            timeLabel: "Just now",
+            read: false,
+            href: "/admin",
+          },
+          ...prev.notifications,
+        ].slice(0, 12),
+      }));
+
+      void services.auth.register(payload).catch(() => {});
+
+      if (!requiresApproval) {
+        setPrefs((prev) => ({
+          ...prev,
+          isAuthenticated: true,
+          authToken: `session-${created.id}`,
+          activeRole: created.role,
+          activeAccountId: created.id,
+          timezone: created.timezone,
+        }));
+        addToast({
+          title: `Welcome to ${BRAND_CONFIG.brandName}, ${created.name}!`,
+          description: `Your ${created.role} account is active.`,
+          variant: "success",
+          category: "credentials",
+        });
+      } else {
+        addToast({
+          title: "Tutor application submitted!",
+          description: "Pending Admin & Ops verification in /admin.",
+          variant: "info",
+          category: "credentials",
+        });
+      }
+
+      return { account: created, requiresApproval };
+    },
+    [addToast]
+  );
+
+  const approveTutorApplication = useCallback(
+    (accountId: string) => {
+      const target = data.accounts.find((a) => a.id === accountId);
+      setData((prev) => ({
+        ...prev,
+        accounts: prev.accounts.map((a) =>
+          a.id === accountId ? { ...a, status: "active" } : a
+        ),
+      }));
+      void services.admin.approveTutor(accountId).catch(() => {});
+      addToast({
+        title: `Tutor approved: ${target?.name ?? accountId}`,
+        description: "Account is now active and ready to accept classes.",
+        variant: "success",
+      });
+    },
+    [data.accounts, addToast]
+  );
+
+  const rejectTutorApplication = useCallback(
+    (accountId: string) => {
+      const target = data.accounts.find((a) => a.id === accountId);
+      setData((prev) => ({
+        ...prev,
+        accounts: prev.accounts.map((a) =>
+          a.id === accountId ? { ...a, status: "rejected" } : a
+        ),
+      }));
+      void services.admin.rejectTutor(accountId).catch(() => {});
+      addToast({
+        title: `Tutor application declined (${target?.name ?? accountId})`,
+        variant: "warning",
+      });
+    },
+    [data.accounts, addToast]
+  );
+
+  const assignStudentToTutor = useCallback(
+    (studentId: string, tutorId: string | null, subject?: string) => {
+      setData((prev) => {
+        const student = prev.accounts.find((a) => a.id === studentId);
+        const tutor = tutorId
+          ? prev.accounts.find((a) => a.id === tutorId && a.role === "tutor")
+          : null;
+
+        const nextAccounts = prev.accounts.map((acc) => {
+          if (acc.id !== studentId) return acc;
+          return {
+            ...acc,
+            assignedTutorId: tutor ? tutor.id : undefined,
+            assignedTutorName: tutor ? tutor.name : undefined,
+            assignedSubject: tutor
+              ? subject?.trim() || acc.assignedSubject || tutor.subjects?.[0] || "General"
+              : undefined,
+          };
+        });
+
+        const nextNotifications =
+          tutor && student
+            ? [
+                {
+                  id: `NOTIF-${Date.now()}`,
+                  title: `New Student Assigned: ${student.name}`,
+                  description: `Assigned to ${tutor.name} (${
+                    subject?.trim() || tutor.subjects?.[0] || "General"
+                  }). View in My Students.`,
+                  category: "demo" as const,
+                  timeLabel: "Just now",
+                  read: false,
+                  href: "/students",
+                },
+                ...prev.notifications,
+              ].slice(0, 12)
+            : prev.notifications;
+
+        return {
+          ...prev,
+          accounts: nextAccounts,
+          notifications: nextNotifications,
+        };
+      });
+    },
+    []
+  );
+
+  const submitStudentHomework = useCallback(
+    (id: string, submissionSummary: string) => {
+      const target = data.homework.find((h) => h.id === id);
+      setData((prev) => ({
+        ...prev,
+        homework: prev.homework.map((hw) =>
+          hw.id === id
+            ? { ...hw, status: "Submitted", submissionSummary }
+            : hw
+        ),
+        notifications: [
+          {
+            id: `NOTIF-${Date.now()}`,
+            title: `Homework Submitted: ${target?.studentName ?? "Student"}`,
+            description: `${target?.title ?? id} is ready for tutor grading.`,
+            category: "homework" as const,
+            timeLabel: "Just now",
+            read: false,
+            href: "/homework",
+          },
+          ...prev.notifications,
+        ].slice(0, 12),
+      }));
+      void services.homework.submitWork(id, submissionSummary).catch(() => {});
+      addToast({
+        title: "Homework submitted!",
+        description: `Sent "${target?.title ?? id}" to your tutor for grading.`,
+        variant: "success",
+      });
+    },
+    [data.homework, addToast]
+  );
+
+  const requestParentPtm = useCallback(
+    (payload: CreatePtmRequestPayload) => {
+      const created: PtmRecord = {
+        id: `PTM-${Math.floor(600 + Math.random() * 399)}`,
+        studentName: payload.studentName,
+        studentId: payload.studentId,
+        parentName: payload.parentName,
+        grade: payload.grade,
+        subject: payload.subject,
+        counsellor: "Neha Kulkarni",
+        requestedBy: "Parent",
+        requestDate: new Date().toISOString().slice(0, 10),
+        meetingDate: payload.meetingDate,
+        meetingTimeIST: payload.meetingTimeIST,
+        studentTimezone: payload.studentTimezone,
+        requestStatus: "Pending",
+        meetingStatus: "Scheduled",
+        feedbackStatus: "Pending",
+        rating: null,
+        performanceNote: payload.performanceNote,
+      };
+      setData((prev) => ({
+        ...prev,
+        ptms: [created, ...prev.ptms],
+        notifications: [
+          {
+            id: `NOTIF-${Date.now()}`,
+            title: `New Parent PTM Request: ${created.parentName}`,
+            description: `${created.studentName} · ${created.subject} on ${created.meetingDate}`,
+            category: "ptm" as const,
+            timeLabel: "Just now",
+            read: false,
+            href: "/ptm",
+          },
+          ...prev.notifications,
+        ].slice(0, 12),
+      }));
+      void services.ptm.requestPtm(payload).catch(() => {});
+      addToast({
+        title: "PTM request submitted!",
+        description: `Sent to Academic Counsellor & Tutor (${created.id}).`,
+        variant: "success",
+      });
+    },
+    [addToast]
+  );
+
+  const requestParentDemo = useCallback(
+    (payload: CreateDemoRequestPayload) => {
+      const created: DemoRequest = {
+        ...payload,
+        id: `DM-${Math.floor(400 + Math.random() * 599)}`,
+        status: "Open",
+      };
+      setData((prev) => ({
+        ...prev,
+        demos: [created, ...prev.demos],
+        notifications: [
+          {
+            id: `NOTIF-${Date.now()}`,
+            title: `New Demo Trial Booked: ${created.studentName}`,
+            description: `${created.subject} · ${created.topic}`,
+            category: "demo" as const,
+            timeLabel: "Just now",
+            read: false,
+            href: "/demos",
+          },
+          ...prev.notifications,
+        ].slice(0, 12),
+      }));
+      void services.demos.requestDemo(payload).catch(() => {});
+      addToast({
+        title: "Trial demo requested!",
+        description: `Queued for educator acceptance (${created.id}).`,
+        variant: "success",
+      });
+    },
+    [addToast]
+  );
 
   const markThreadRead = useCallback((threadId: string) => {
     void services.messaging.markThreadRead(threadId).catch(() => {});
@@ -853,6 +1282,8 @@ function PlatformProvidersInner({ children }: { children: React.ReactNode }) {
     () => ({
       hydrated,
       isAuthenticated: prefs.isAuthenticated,
+      activeRole: prefs.activeRole,
+      activeAccountId: prefs.activeAccountId,
       teacher: BRAND_CONFIG.defaultTeacher,
       timezone: prefs.timezone,
       density: prefs.density,
@@ -861,16 +1292,37 @@ function PlatformProvidersInner({ children }: { children: React.ReactNode }) {
       setTimezone,
       setDensity,
     }),
-    [hydrated, prefs.isAuthenticated, prefs.timezone, prefs.density, login, logout, setTimezone, setDensity]
+    [
+      hydrated,
+      prefs.isAuthenticated,
+      prefs.activeRole,
+      prefs.activeAccountId,
+      prefs.timezone,
+      prefs.density,
+      login,
+      logout,
+      setTimezone,
+      setDensity,
+    ]
   );
 
   const dataValue = useMemo<PlatformDataContextValue>(
     () => ({
       ...data,
       isSyncing,
+      currentAccount,
+      classrooms,
       unreadNotificationsCount,
       unreadMessagesCount,
       resetDemoData,
+      switchRoleDemo,
+      registerAccount,
+      approveTutorApplication,
+      rejectTutorApplication,
+      assignStudentToTutor,
+      submitStudentHomework,
+      requestParentPtm,
+      requestParentDemo,
       updateSlotStatus,
       proposeSlotReschedule,
       markSlotAttendance,
@@ -901,9 +1353,19 @@ function PlatformProvidersInner({ children }: { children: React.ReactNode }) {
     [
       data,
       isSyncing,
+      currentAccount,
+      classrooms,
       unreadNotificationsCount,
       unreadMessagesCount,
       resetDemoData,
+      switchRoleDemo,
+      registerAccount,
+      approveTutorApplication,
+      rejectTutorApplication,
+      assignStudentToTutor,
+      submitStudentHomework,
+      requestParentPtm,
+      requestParentDemo,
       updateSlotStatus,
       proposeSlotReschedule,
       markSlotAttendance,

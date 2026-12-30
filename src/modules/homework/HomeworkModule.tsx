@@ -3,24 +3,36 @@
 import React, { startTransition, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Plus } from "lucide-react";
+import dynamic from "next/dynamic";
 import { HomeworkItem, HomeworkStatus } from "@/types";
-import { usePlatform } from "@/components/providers/PlatformProvider";
+import {
+  usePlatformData,
+  usePreferences,
+} from "@/components/providers/PlatformProvider";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { cn } from "@/lib/utils";
 import { HomeworkTable } from "./HomeworkTable";
-import { AssignHomeworkModal } from "./AssignHomeworkModal";
-import { GradingDrawer } from "./GradingDrawer";
+
+const AssignHomeworkModal = dynamic(
+  () => import("./AssignHomeworkModal").then((m) => m.AssignHomeworkModal),
+  { ssr: false }
+);
+const GradingDrawer = dynamic(
+  () => import("./GradingDrawer").then((m) => m.GradingDrawer),
+  { ssr: false }
+);
 
 const STATUS_PILLS = [
   { key: "Assigned", tone: "border-amber-200 bg-amber-50 text-amber-800" },
-  { key: "Submitted", tone: "border-blue-200 bg-blue-50 text-[#1A84E6]" },
+  { key: "Submitted", tone: "border-blue-200 bg-blue-50 text-[#0EA5E9]" },
   { key: "Graded", tone: "border-emerald-200 bg-emerald-50 text-emerald-700" },
-  { key: "Overdue", tone: "border-rose-200 bg-rose-50 text-[#E61E2A]" },
+  { key: "Overdue", tone: "border-rose-200 bg-rose-50 text-[#F05232]" },
 ] as const;
 
 export function HomeworkModule() {
   const searchParams = useSearchParams();
-  const { homework, density } = usePlatform();
+  const { homework } = usePlatformData();
+  const { density } = usePreferences();
 
   const [statusFilter, setStatusFilter] = useState<"All" | HomeworkStatus>("All");
   const [assignModalOpen, setAssignModalOpen] = useState(false);
@@ -54,7 +66,7 @@ export function HomeworkModule() {
           <button
             type="button"
             onClick={() => setAssignModalOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#EE4D62] px-4 py-2.5 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#DF3B51]"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#4F46E5] px-4 py-2.5 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#4338CA]"
           >
             <Plus className="h-4 w-4" />
             Assign Homework

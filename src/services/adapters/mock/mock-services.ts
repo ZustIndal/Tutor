@@ -1,5 +1,6 @@
 import { BRAND_CONFIG } from "@/lib/brand";
 import {
+  INITIAL_ACCOUNTS,
   INITIAL_AVAILABILITY,
   INITIAL_DEMOS,
   INITIAL_HOMEWORK,
@@ -16,6 +17,7 @@ import {
   LectureRequest,
   NotificationItem,
   PtmRecord,
+  RegisteredAccount,
   ResourceItem,
   ResourceStatus,
   StudentThread,
@@ -23,8 +25,8 @@ import {
 import { DEFAULT_TEACHER_PROFILE } from "@/services/contracts/auth.contract";
 import { IBackendServices } from "@/services/contracts/tms.contract";
 
-// Lightweight immutable store (avoids synchronous structuredClone on interaction frames)
 const store: {
+  accounts: RegisteredAccount[];
   lectures: LectureRequest[];
   resources: ResourceItem[];
   ptms: PtmRecord[];
@@ -34,6 +36,7 @@ const store: {
   threads: StudentThread[];
   notifications: NotificationItem[];
 } = {
+  accounts: INITIAL_ACCOUNTS,
   lectures: INITIAL_LECTURES,
   resources: INITIAL_RESOURCES,
   ptms: INITIAL_PTMS,
@@ -45,6 +48,7 @@ const store: {
 };
 
 export function resetMockStore() {
+  store.accounts = INITIAL_ACCOUNTS;
   store.lectures = INITIAL_LECTURES;
   store.resources = INITIAL_RESOURCES;
   store.ptms = INITIAL_PTMS;
@@ -55,13 +59,58 @@ export function resetMockStore() {
   store.notifications = INITIAL_NOTIFICATIONS;
 }
 
+function makeInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "MA";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
 export const mockServices: IBackendServices = {
   auth: {
-    async login() {
-      return { token: "mock-session-token", teacher: DEFAULT_TEACHER_PROFILE };
+    async login(credentials) {
+      const matched = store.accounts.find(
+        (acc) => acc.email.toLowerCase() === credentials.email.trim().toLowerCase()
+      );
+      return {
+        token: "mock-session-token",
+        teacher: DEFAULT_TEACHER_PROFILE,
+        account: matched ?? store.accounts[0],
+      };
     },
-    async loginDemo() {
-      return { token: "mock-demo-token", teacher: DEFAULT_TEACHER_PROFILE };
+    async loginDemo(role = "tutor") {
+      const matched =
+        store.accounts.find((acc) => acc.role === role && acc.status === "active") ??
+        store.accounts[0];
+      return {
+        token: `mock-demo-${role}-token`,
+        teacher: DEFAULT_TEACHER_PROFILE,
+        account: matched,
+      };
+    },
+    async register(payload) {
+      const requiresApproval = payload.role === "tutor";
+      const created: RegisteredAccount = {
+        id: `USR-${Math.floor(500 + Math.random() * 499)}`,
+        name: payload.name.trim(),
+        initials: makeInitials(payload.name),
+        email: payload.email.trim(),
+        role: payload.role,
+        status: requiresApproval ? "pending_approval" : "active",
+        timezone: payload.timezone,
+        subjects: payload.subjects,
+        grade: payload.grade,
+        parentEmail: payload.parentEmail,
+        linkedStudentName: payload.linkedStudentName,
+        bio: payload.bio,
+        createdAt: new Date().toISOString().slice(0, 10),
+      };
+      store.accounts = [created, ...store.accounts];
+      return {
+        account: created,
+        token: requiresApproval ? undefined : `mock-session-${created.id}`,
+        requiresApproval,
+      };
     },
     async logout() {},
     async requestPasswordReset() {
@@ -183,6 +232,29 @@ export const mockServices: IBackendServices = {
     async list() {
       return store.ptms;
     },
+    async requestPtm(payload) {
+      const created: PtmRecord = {
+        id: `PTM-${Math.floor(600 + Math.random() * 399)}`,
+        studentName: payload.studentName,
+        studentId: payload.studentId,
+        parentName: payload.parentName,
+        grade: payload.grade,
+        subject: payload.subject,
+        counsellor: "Neha Kulkarni",
+        requestedBy: "Parent",
+        requestDate: new Date().toISOString().slice(0, 10),
+        meetingDate: payload.meetingDate,
+        meetingTimeIST: payload.meetingTimeIST,
+        studentTimezone: payload.studentTimezone,
+        requestStatus: "Pending",
+        meetingStatus: "Scheduled",
+        feedbackStatus: "Pending",
+        rating: null,
+        performanceNote: payload.performanceNote,
+      };
+      store.ptms = [created, ...store.ptms];
+      return created;
+    },
     async submitFeedback(id, feedback, rating) {
       let updated: PtmRecord | undefined;
       store.ptms = store.ptms.map((row) => {
@@ -204,6 +276,15 @@ export const mockServices: IBackendServices = {
   demos: {
     async list() {
       return store.demos;
+    },
+    async requestDemo(payload) {
+      const created: DemoRequest = {
+        ...payload,
+        id: `DM-${Math.floor(400 + Math.random() * 599)}`,
+        status: "Open",
+      };
+      store.demos = [created, ...store.demos];
+      return created;
     },
     async updateStatus(id, status) {
       let updated: DemoRequest | undefined;
@@ -230,6 +311,20 @@ export const mockServices: IBackendServices = {
       };
       store.homework = [created, ...store.homework];
       return created;
+    },
+    async submitWork(id, submissionSummary) {
+      let updated: HomeworkItem | undefined;
+      store.homework = store.homework.map((hw) => {
+        if (hw.id !== id) return hw;
+        updated = {
+          ...hw,
+          status: "Submitted",
+          submissionSummary,
+        };
+        return updated;
+      });
+      if (!updated) throw new Error(`Homework ${id} not found`);
+      return updated;
     },
     async grade(id, payload) {
       let updated: HomeworkItem | undefined;
@@ -310,6 +405,32 @@ export const mockServices: IBackendServices = {
         ...n,
         read: true,
       }));
+    },
+  },
+
+  admin: {
+    async listAccounts() {
+      return store.accounts;
+    },
+    async approveTutor(accountId) {
+      let updated: RegisteredAccount | undefined;
+      store.accounts = store.accounts.map((acc) => {
+        if (acc.id !== accountId) return acc;
+        updated = { ...acc, status: "active" };
+        return updated;
+      });
+      if (!updated) throw new Error(`Account ${accountId} not found`);
+      return updated;
+    },
+    async rejectTutor(accountId) {
+      let updated: RegisteredAccount | undefined;
+      store.accounts = store.accounts.map((acc) => {
+        if (acc.id !== accountId) return acc;
+        updated = { ...acc, status: "rejected" };
+        return updated;
+      });
+      if (!updated) throw new Error(`Account ${accountId} not found`);
+      return updated;
     },
   },
 };

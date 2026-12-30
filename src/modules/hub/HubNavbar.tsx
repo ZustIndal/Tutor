@@ -52,7 +52,7 @@ export function HubNavbar({
               <Menu className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
             </button>
             <MentorArcLogo size="md" />
-            <span className="hidden sm:inline-block rounded-full border border-rose-200 bg-rose-50 px-2.5 py-0.5 text-[11px] font-bold text-[#E61E2A]">
+            <span className="hidden sm:inline-block rounded-full border border-rose-200 bg-rose-50 px-2.5 py-0.5 text-[11px] font-bold text-[#F05232]">
               Resource Hub
             </span>
           </div>
@@ -71,7 +71,7 @@ export function HubNavbar({
                 className={cn(
                   "rounded-xl px-3 py-2 text-sm font-semibold transition-colors",
                   activeNav === item.key
-                    ? "bg-rose-50 text-[#E61E2A]"
+                    ? "bg-rose-50 text-[#F05232]"
                     : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
                 )}
               >
@@ -99,7 +99,7 @@ export function HubNavbar({
                         onJumpToAccordion(sub.id);
                         setResourcesMenuOpen(false);
                       }}
-                      className="block w-full rounded-xl px-3 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-rose-50 hover:text-[#E61E2A]"
+                      className="block w-full rounded-xl px-3 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-rose-50 hover:text-[#F05232]"
                     >
                       {sub.label}
                     </button>
@@ -122,7 +122,7 @@ export function HubNavbar({
                 className={cn(
                   "rounded-xl px-3 py-2 text-sm font-semibold transition-colors",
                   activeNav === item.key
-                    ? "bg-rose-50 text-[#E61E2A]"
+                    ? "bg-rose-50 text-[#F05232]"
                     : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
                 )}
               >
@@ -133,7 +133,7 @@ export function HubNavbar({
 
           <Link
             href="/lectures"
-            className="inline-flex shrink-0 items-center gap-1 sm:gap-1.5 rounded-full bg-[#EE4D62] px-3 py-1.5 text-[11px] sm:px-4 sm:py-2 sm:text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#DF3B51]"
+            className="inline-flex shrink-0 items-center gap-1 sm:gap-1.5 rounded-full bg-[#4F46E5] px-3 py-1.5 text-[11px] sm:px-4 sm:py-2 sm:text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#4338CA]"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>Back to TMS</span>
@@ -186,7 +186,7 @@ export function HubNavbar({
                   className={cn(
                     "block w-full rounded-xl px-3 py-2.5 text-left text-sm font-semibold",
                     activeNav === item.key
-                      ? "bg-rose-50 text-[#E61E2A]"
+                      ? "bg-rose-50 text-[#F05232]"
                       : "text-slate-700 hover:bg-slate-100"
                   )}
                 >
@@ -205,7 +205,7 @@ export function HubNavbar({
                       onJumpToAccordion(sub.id);
                       setMobileMenuOpen(false);
                     }}
-                    className="block w-full rounded-xl px-3 py-2 text-left text-xs font-semibold text-slate-600 hover:bg-rose-50 hover:text-[#E61E2A]"
+                    className="block w-full rounded-xl px-3 py-2 text-left text-xs font-semibold text-slate-600 hover:bg-rose-50 hover:text-[#F05232]"
                   >
                     {sub.label}
                   </button>

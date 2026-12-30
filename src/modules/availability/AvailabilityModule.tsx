@@ -2,7 +2,10 @@
 
 import React, { useMemo, useState } from "react";
 import { Copy, Save } from "lucide-react";
-import { usePlatform } from "@/components/providers/PlatformProvider";
+import {
+  usePlatformData,
+  usePreferences,
+} from "@/components/providers/PlatformProvider";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { cn } from "@/lib/utils";
 import { AvailabilityWeeklyGrid } from "./AvailabilityWeeklyGrid";
@@ -11,13 +14,13 @@ import { BlockedDatesSection } from "./BlockedDatesSection";
 export function AvailabilityModule() {
   const {
     availability,
-    timezone,
     toggleAvailabilitySlot,
     copyMondayToWeekdays,
     updateAvailabilitySettings,
     addBlockedDate,
     removeBlockedDate,
-  } = usePlatform();
+  } = usePlatformData();
+  const { timezone } = usePreferences();
 
   const [bufferMinutes, setBufferMinutes] = useState<0 | 10 | 15>(
     availability.bufferMinutes
@@ -52,13 +55,13 @@ export function AvailabilityModule() {
               onClick={copyMondayToWeekdays}
               className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
             >
-              <Copy className="h-3.5 w-3.5 text-[#1A84E6]" />
+              <Copy className="h-3.5 w-3.5 text-[#0EA5E9]" />
               Copy Monday to Weekdays
             </button>
             <button
               type="button"
               onClick={() => updateAvailabilitySettings(bufferMinutes, maxDailyClasses)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#EE4D62] px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#DF3B51]"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#4F46E5] px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#4338CA]"
             >
               <Save className="h-3.5 w-3.5" />
               Save Preferences
@@ -84,7 +87,7 @@ export function AvailabilityModule() {
                 className={cn(
                   "rounded-xl border py-2.5 text-xs font-bold tabular-nums transition-all",
                   bufferMinutes === mins
-                    ? "border-[#1A84E6] bg-blue-50 text-[#1A84E6]"
+                    ? "border-[#0EA5E9] bg-blue-50 text-[#0EA5E9]"
                     : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
                 )}
               >
@@ -112,7 +115,7 @@ export function AvailabilityModule() {
               max={10}
               value={maxDailyClasses}
               onChange={(e) => setMaxDailyClasses(Number(e.target.value))}
-              className="flex-1 accent-[#EE4D62]"
+              className="flex-1 accent-[#4F46E5]"
             />
             <span className="tabular-nums rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm font-extrabold text-slate-900">
               {maxDailyClasses} / day

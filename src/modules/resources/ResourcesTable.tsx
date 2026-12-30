@@ -74,7 +74,7 @@ export const ResourcesTable = React.memo(function ResourcesTable({
                   <button
                     type="button"
                     onClick={() => onPreview(item)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-[#1A84E6] hover:bg-blue-50"
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-[#0EA5E9] hover:bg-blue-50"
                   >
                     <Eye className="h-3.5 w-3.5" />
                     Preview
@@ -83,7 +83,7 @@ export const ResourcesTable = React.memo(function ResourcesTable({
                     type="button"
                     onClick={() => onDelete(item.id)}
                     aria-label={`Delete ${item.title}`}
-                    className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-[#E61E2A]"
+                    className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-[#F05232]"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>

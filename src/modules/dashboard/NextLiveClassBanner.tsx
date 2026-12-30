@@ -4,28 +4,32 @@ import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowUpRight, CheckCircle2, ChevronDown, Clock, Radio } from "lucide-react";
 import { DASHBOARD_SEED } from "@/data";
-import { usePlatform } from "@/components/providers/PlatformProvider";
+import {
+  usePlatformData,
+  useToasts,
+} from "@/components/providers/PlatformProvider";
 import { TimezoneValue } from "@/components/ui/TimezoneValue";
 import { cn } from "@/lib/utils";
 
 export function NextLiveClassBanner() {
   const router = useRouter();
-  const { prepChecklist, togglePrepChecklistItem, addToast } = usePlatform();
+  const { prepChecklist, togglePrepChecklistItem } = usePlatformData();
+  const { addToast } = useToasts();
   const [prepOpen, setPrepOpen] = useState(true);
 
   const { nextClass } = DASHBOARD_SEED;
   const completedPrep = prepChecklist.filter((c) => c.done).length;
 
   return (
-    <section className="relative overflow-hidden rounded-2xl border border-rose-200/70 bg-gradient-to-br from-[#0F172A] via-[#1E293B] to-[#311722] p-4 sm:p-6 text-white shadow-xl">
+    <section className="relative overflow-hidden rounded-2xl border border-indigo-200/70 bg-gradient-to-br from-[#141226] via-[#1E1B4B] to-[#312E81] p-4 sm:p-6 text-white shadow-xl">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -right-12 -top-12 h-56 w-56 rounded-full bg-[#EE4D62]/25 blur-3xl"
+        className="pointer-events-none absolute -right-12 -top-12 h-56 w-56 rounded-full bg-[#FF6B4A]/25 blur-3xl"
       />
       <div className="relative z-10 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
         <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-2.5">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EE4D62] px-3 py-1 text-xs font-bold text-white shadow-sm">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FF6B4A] px-3 py-1 text-xs font-bold text-white shadow-sm">
               <Radio className="h-3.5 w-3.5 animate-pulse" />
               NEXT LIVE CLASS
             </span>
@@ -76,12 +80,14 @@ export function NextLiveClassBanner() {
             onClick={() => {
               addToast({
                 title: `Launching classroom ${nextClass.roomCode}`,
-                description: `Connecting with ${nextClass.studentName}...`,
+                description: `Opening secure host room for ${nextClass.studentName}...`,
                 variant: "success",
               });
-              router.push("/tutor-connect");
+              router.push(
+                `/classroom?room=${encodeURIComponent(nextClass.roomCode)}`
+              );
             }}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#EE4D62] px-6 py-3 text-sm font-bold text-white shadow-lg transition-all hover:bg-[#DF3B51]"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#FF6B4A] px-6 py-3 text-sm font-bold text-white shadow-lg transition-all hover:bg-[#EA580C]"
           >
             <span>Go Live</span>
             <ArrowUpRight className="h-4 w-4" />

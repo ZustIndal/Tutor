@@ -7,7 +7,7 @@ const PIPELINE_STEPS: ResourceStatus[] = ["Requested", "In Review", "Ready"];
 const STATUS_STYLE: Record<ResourceStatus, string> = {
   Ready: "bg-emerald-50 text-emerald-700 border-emerald-200",
   "In Review": "bg-amber-50 text-amber-700 border-amber-200",
-  Requested: "bg-blue-50 text-[#1A84E6] border-blue-200",
+  Requested: "bg-blue-50 text-[#0EA5E9] border-blue-200",
 };
 
 interface ResourcePipelinePillsProps {

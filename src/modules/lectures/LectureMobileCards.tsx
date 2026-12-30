@@ -67,7 +67,7 @@ export function LectureMobileCards({ rows, onViewSlots }: LectureMobileCardsProp
             <button
               type="button"
               onClick={() => onViewSlots(lec.id)}
-              className="rounded-xl bg-blue-50 px-3 py-1.5 text-xs font-bold text-[#1A84E6] hover:bg-blue-100"
+              className="rounded-xl bg-blue-50 px-3 py-1.5 text-xs font-bold text-[#0EA5E9] hover:bg-blue-100"
             >
               view Slots ({lec.slots.length})
             </button>

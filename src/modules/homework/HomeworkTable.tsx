@@ -63,7 +63,7 @@ export const HomeworkTable = React.memo(function HomeworkTable({
                   <button
                     type="button"
                     onClick={() => onGrade(hw)}
-                    className="rounded-xl bg-blue-50 px-3 py-1.5 text-xs font-bold text-[#1A84E6] hover:bg-blue-100"
+                    className="rounded-xl bg-blue-50 px-3 py-1.5 text-xs font-bold text-[#0EA5E9] hover:bg-blue-100"
                   >
                     {hw.status === "Graded" ? "Review Grade" : "Grade Work"}
                   </button>
@@ -94,7 +94,7 @@ export const HomeworkTable = React.memo(function HomeworkTable({
               <button
                 type="button"
                 onClick={() => onGrade(hw)}
-                className="rounded-xl bg-blue-50 px-3 py-1.5 text-xs font-bold text-[#1A84E6]"
+                className="rounded-xl bg-blue-50 px-3 py-1.5 text-xs font-bold text-[#0EA5E9]"
               >
                 {hw.status === "Graded" ? "Review Grade" : "Grade Work"}
               </button>

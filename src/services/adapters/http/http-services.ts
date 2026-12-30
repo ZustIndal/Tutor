@@ -5,6 +5,7 @@ import {
   LectureRequest,
   NotificationItem,
   PtmRecord,
+  RegisteredAccount,
   ResourceItem,
   StudentThread,
 } from "@/types";
@@ -15,7 +16,8 @@ import { apiClient } from "@/services/http/api-client";
 export const httpServices: IBackendServices = {
   auth: {
     login: (credentials) => apiClient.post("/auth/login", credentials),
-    loginDemo: () => apiClient.post("/auth/demo"),
+    loginDemo: (role = "tutor") => apiClient.post("/auth/demo", { role }),
+    register: (payload) => apiClient.post("/auth/register", payload),
     logout: () => apiClient.post("/auth/logout"),
     requestPasswordReset: (email) =>
       apiClient.post("/auth/forgot-password", { email }),
@@ -51,12 +53,14 @@ export const httpServices: IBackendServices = {
 
   ptm: {
     list: () => apiClient.get<PtmRecord[]>("/ptm"),
+    requestPtm: (payload) => apiClient.post<PtmRecord>("/ptm", payload),
     submitFeedback: (id, feedback, rating) =>
       apiClient.post<PtmRecord>(`/ptm/${id}/feedback`, { feedback, rating }),
   },
 
   demos: {
     list: () => apiClient.get<DemoRequest[]>("/demos"),
+    requestDemo: (payload) => apiClient.post<DemoRequest>("/demos", payload),
     updateStatus: (id, status) =>
       apiClient.patch<DemoRequest>(`/demos/${id}/status`, { status }),
   },
@@ -64,6 +68,10 @@ export const httpServices: IBackendServices = {
   homework: {
     list: () => apiClient.get<HomeworkItem[]>("/homework"),
     create: (payload) => apiClient.post<HomeworkItem>("/homework", payload),
+    submitWork: (id, submissionSummary) =>
+      apiClient.post<HomeworkItem>(`/homework/${id}/submit`, {
+        submissionSummary,
+      }),
     grade: (id, payload) =>
       apiClient.patch<HomeworkItem>(`/homework/${id}/grade`, payload),
   },
@@ -88,5 +96,13 @@ export const httpServices: IBackendServices = {
     list: () => apiClient.get<NotificationItem[]>("/notifications"),
     markRead: (id) => apiClient.patch(`/notifications/${id}/read`),
     markAllRead: () => apiClient.post("/notifications/read-all"),
+  },
+
+  admin: {
+    listAccounts: () => apiClient.get<RegisteredAccount[]>("/admin/accounts"),
+    approveTutor: (accountId) =>
+      apiClient.patch<RegisteredAccount>(`/admin/tutors/${accountId}/approve`),
+    rejectTutor: (accountId) =>
+      apiClient.patch<RegisteredAccount>(`/admin/tutors/${accountId}/reject`),
   },
 };

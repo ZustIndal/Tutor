@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { CheckCircle2, FileText, GraduationCap } from "lucide-react";
 import { HomeworkItem } from "@/types";
-import { usePlatform } from "@/components/providers/PlatformProvider";
+import { usePlatformData } from "@/components/providers/PlatformProvider";
 import { SlideDrawer } from "@/components/ui/SlideDrawer";
 
 interface GradingDrawerProps {
@@ -12,7 +12,7 @@ interface GradingDrawerProps {
 }
 
 export function GradingDrawer({ item, onClose }: GradingDrawerProps) {
-  const { gradeHomework } = usePlatform();
+  const { gradeHomework } = usePlatformData();
   const [score, setScore] = useState(92);
   const [feedbackNote, setFeedbackNote] = useState("");
 
@@ -36,7 +36,7 @@ export function GradingDrawer({ item, onClose }: GradingDrawerProps) {
       closeLabel="Close grading drawer"
       headerMeta={
         <span className="inline-flex items-center gap-1 rounded bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-700 tabular-nums">
-          <GraduationCap className="h-3.5 w-3.5 text-[#EE4D62]" />
+          <GraduationCap className="h-3.5 w-3.5 text-[#4F46E5]" />
           {item.id}
         </span>
       }
@@ -65,7 +65,7 @@ export function GradingDrawer({ item, onClose }: GradingDrawerProps) {
     >
       <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
         <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-500">
-          <FileText className="h-3.5 w-3.5 text-[#1A84E6]" />
+          <FileText className="h-3.5 w-3.5 text-[#0EA5E9]" />
           Student Submission &amp; Instructions
         </p>
         <p className="mt-2 text-xs text-slate-700">
@@ -97,7 +97,7 @@ export function GradingDrawer({ item, onClose }: GradingDrawerProps) {
           max={100}
           value={score}
           onChange={(e) => setScore(Number(e.target.value))}
-          className="mt-3 w-full accent-[#EE4D62]"
+          className="mt-3 w-full accent-[#4F46E5]"
         />
       </div>
 
@@ -109,7 +109,7 @@ export function GradingDrawer({ item, onClose }: GradingDrawerProps) {
           rows={4}
           value={feedbackNote}
           onChange={(e) => setFeedbackNote(e.target.value)}
-          className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white p-3 text-sm focus:border-[#1A84E6] focus:outline-none"
+          className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white p-3 text-sm focus:border-[#0EA5E9] focus:outline-none"
         />
       </div>
     </SlideDrawer>

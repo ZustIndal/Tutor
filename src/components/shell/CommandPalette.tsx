@@ -22,7 +22,11 @@ import {
   Video,
   Wrench,
 } from "lucide-react";
-import { usePlatform } from "@/components/providers/PlatformProvider";
+import {
+  useOverlays,
+  usePlatformData,
+  useToasts,
+} from "@/components/providers/PlatformProvider";
 import { CURRICULUM_REGIONS } from "@/lib/mock-data";
 import { cn, exportToCsv } from "@/lib/utils";
 
@@ -41,13 +45,18 @@ export function CommandPalette() {
   const {
     isCommandPaletteOpen,
     setCommandPaletteOpen,
-    lectures,
-    ptms,
-    threads,
-    openStudentConnect,
-    resetDemoData,
-    addToast,
-  } = usePlatform();
+    openStudentConnectState,
+  } = useOverlays();
+  const { lectures, ptms, threads, markThreadRead, resetDemoData } =
+    usePlatformData();
+  const { addToast } = useToasts();
+  const openStudentConnect = React.useCallback(
+    (threadId?: string) => {
+      const targetId = openStudentConnectState(threadId);
+      markThreadRead(targetId);
+    },
+    [openStudentConnectState, markThreadRead]
+  );
 
   const [query, setQuery] = useState("");
   const deferredQuery = useDeferredValue(query);
@@ -83,7 +92,7 @@ export function CommandPalette() {
         label: "Lectures Acceptance",
         subtitle: "Default workspace view · Manage teaching requests & slots",
         category: "Navigation",
-        icon: <CheckSquare className="h-4 w-4 text-[#EE4D62]" />,
+        icon: <CheckSquare className="h-4 w-4 text-[#4F46E5]" />,
         keywords: "lectures acceptance slots requests default",
         onSelect: closeAnd(() => router.push("/lectures")),
       },
@@ -92,7 +101,7 @@ export function CommandPalette() {
         label: "Teacher Dashboard",
         subtitle: "Next live class countdown, earnings sparkline & weekly load",
         category: "Navigation",
-        icon: <LayoutDashboard className="h-4 w-4 text-[#1A84E6]" />,
+        icon: <LayoutDashboard className="h-4 w-4 text-[#0EA5E9]" />,
         keywords: "dashboard earnings payout next class chart",
         onSelect: closeAnd(() => router.push("/dashboard")),
       },
@@ -128,7 +137,7 @@ export function CommandPalette() {
         label: "Demo Requests",
         subtitle: "Open, Accepted & Declined trial sessions with student briefs",
         category: "Navigation",
-        icon: <Sparkles className="h-4 w-4 text-[#EE4D62]" />,
+        icon: <Sparkles className="h-4 w-4 text-[#4F46E5]" />,
         keywords: "demos trials accept decline",
         onSelect: closeAnd(() => router.push("/demos")),
       },
@@ -137,7 +146,7 @@ export function CommandPalette() {
         label: "Availability & Leave",
         subtitle: "Weekly 7x13 hour grid, buffers & vacation dates",
         category: "Navigation",
-        icon: <CalendarClock className="h-4 w-4 text-[#1A84E6]" />,
+        icon: <CalendarClock className="h-4 w-4 text-[#0EA5E9]" />,
         keywords: "availability leave schedule time off slots",
         onSelect: closeAnd(() => router.push("/availability")),
       },
@@ -164,7 +173,7 @@ export function CommandPalette() {
         label: "Virtual AI Tutor",
         subtitle: "Generate lesson plans, quizzes & save directly as resources",
         category: "Navigation",
-        icon: <Bot className="h-4 w-4 text-[#EE4D62]" />,
+        icon: <Bot className="h-4 w-4 text-[#4F46E5]" />,
         keywords: "virtual ai tutor chat assistant lesson outline",
         onSelect: closeAnd(() => router.push("/virtual-tutor")),
       },
@@ -173,7 +182,7 @@ export function CommandPalette() {
         label: "Switch to Resource Hub",
         subtitle: "Global curriculum guides, policies, release notes & FAQ",
         category: "Navigation",
-        icon: <BookOpen className="h-4 w-4 text-[#E61E2A]" />,
+        icon: <BookOpen className="h-4 w-4 text-[#F05232]" />,
         keywords: "hub curriculum policies release notes faq",
         onSelect: closeAnd(() => router.push("/hub")),
       },
@@ -185,7 +194,7 @@ export function CommandPalette() {
         label: "Request Resource",
         subtitle: "Open the new Resource Request modal",
         category: "Quick Actions",
-        icon: <PlusCircle className="h-4 w-4 text-[#EE4D62]" />,
+        icon: <PlusCircle className="h-4 w-4 text-[#4F46E5]" />,
         keywords: "request resource create new upload",
         onSelect: closeAnd(() => router.push("/resources?action=new")),
       },
@@ -194,7 +203,7 @@ export function CommandPalette() {
         label: "Assign Homework",
         subtitle: "Create a new assignment for a student",
         category: "Quick Actions",
-        icon: <PlusCircle className="h-4 w-4 text-[#1A84E6]" />,
+        icon: <PlusCircle className="h-4 w-4 text-[#0EA5E9]" />,
         keywords: "assign homework create new",
         onSelect: closeAnd(() => router.push("/homework?action=new")),
       },
@@ -409,7 +418,7 @@ export function CommandPalette() {
                       <ArrowRight
                         className={cn(
                           "h-4 w-4 transition-transform",
-                          isSelected ? "translate-x-0.5 text-[#EE4D62]" : "text-slate-300"
+                          isSelected ? "translate-x-0.5 text-[#4F46E5]" : "text-slate-300"
                         )}
                       />
                     </div>

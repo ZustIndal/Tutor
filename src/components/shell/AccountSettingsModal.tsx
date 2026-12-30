@@ -4,21 +4,19 @@ import React, { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarClock, Globe, RotateCcw, Sliders, X } from "lucide-react";
 import { TIMEZONE_OPTIONS } from "@/lib/brand";
-import { usePlatform } from "@/components/providers/PlatformProvider";
+import {
+  useOverlays,
+  usePlatformData,
+  usePreferences,
+} from "@/components/providers/PlatformProvider";
 import { cn } from "@/lib/utils";
 
 export function AccountSettingsModal() {
   const router = useRouter();
-  const {
-    isAccountSettingsOpen,
-    setAccountSettingsOpen,
-    teacher,
-    timezone,
-    setTimezone,
-    density,
-    setDensity,
-    resetDemoData,
-  } = usePlatform();
+  const { isAccountSettingsOpen, setAccountSettingsOpen } = useOverlays();
+  const { teacher, timezone, setTimezone, density, setDensity } =
+    usePreferences();
+  const { resetDemoData } = usePlatformData();
 
   useEffect(() => {
     if (!isAccountSettingsOpen) return;
@@ -45,7 +43,7 @@ export function AccountSettingsModal() {
       >
         <div className="flex items-start justify-between gap-4 border-b border-slate-200/70 pb-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-[#EE4D62] to-[#E61E2A] text-sm font-bold text-white shadow-sm">
+            <div className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-[#4F46E5] to-[#F05232] text-sm font-bold text-white shadow-sm">
               {teacher.initials}
             </div>
             <div>
@@ -71,7 +69,7 @@ export function AccountSettingsModal() {
           {/* Timezone setting */}
           <div>
             <label className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500">
-              <Globe className="h-3.5 w-3.5 text-[#1A84E6]" />
+              <Globe className="h-3.5 w-3.5 text-[#0EA5E9]" />
               Active Workspace Timezone
             </label>
             <div className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-5">
@@ -83,7 +81,7 @@ export function AccountSettingsModal() {
                   className={cn(
                     "rounded-xl border py-2 text-xs font-semibold transition-all",
                     timezone === opt.code
-                      ? "border-[#EE4D62] bg-rose-50 text-[#E61E2A] shadow-xs"
+                      ? "border-[#4F46E5] bg-rose-50 text-[#F05232] shadow-xs"
                       : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
                   )}
                 >
@@ -108,7 +106,7 @@ export function AccountSettingsModal() {
                   className={cn(
                     "rounded-xl border px-3 py-2.5 text-left transition-all",
                     density === mode
-                      ? "border-[#1A84E6] bg-blue-50/70 text-slate-900"
+                      ? "border-[#0EA5E9] bg-blue-50/70 text-slate-900"
                       : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
                   )}
                 >
@@ -126,7 +124,7 @@ export function AccountSettingsModal() {
           {/* Quick link to Availability */}
           <div className="flex items-center justify-between rounded-xl border border-slate-200/80 bg-slate-50/80 p-3.5">
             <div className="flex items-center gap-2.5">
-              <CalendarClock className="h-4 w-4 text-[#EE4D62]" />
+              <CalendarClock className="h-4 w-4 text-[#4F46E5]" />
               <div>
                 <p className="text-xs font-semibold text-slate-900">
                   Weekly Teaching Slots & Time Off
@@ -142,7 +140,7 @@ export function AccountSettingsModal() {
                 setAccountSettingsOpen(false);
                 router.push("/availability");
               }}
-              className="rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-[#1A84E6] border border-slate-200 shadow-2xs hover:bg-slate-50"
+              className="rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-[#0EA5E9] border border-slate-200 shadow-2xs hover:bg-slate-50"
             >
               Open Manager
             </button>
@@ -159,7 +157,7 @@ export function AccountSettingsModal() {
             <button
               type="button"
               onClick={resetDemoData}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#E61E2A] transition-colors hover:bg-rose-50"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#F05232] transition-colors hover:bg-rose-50"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               Reset Data

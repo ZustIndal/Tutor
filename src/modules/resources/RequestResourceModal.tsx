@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { FileUp, UploadCloud } from "lucide-react";
 import { ResourceItem } from "@/types";
-import { usePlatform } from "@/components/providers/PlatformProvider";
+import { usePlatformData } from "@/components/providers/PlatformProvider";
 import { ModalDialog } from "@/components/ui/ModalDialog";
 import { cn } from "@/lib/utils";
 
@@ -13,7 +13,7 @@ interface RequestResourceModalProps {
 }
 
 export function RequestResourceModal({ open, onClose }: RequestResourceModalProps) {
-  const { addResource } = usePlatform();
+  const { addResource } = usePlatformData();
 
   const [dragActive, setDragActive] = useState(false);
   const [courseName, setCourseName] = useState("AP Calculus BC Mastery");
@@ -74,7 +74,7 @@ export function RequestResourceModal({ open, onClose }: RequestResourceModalProp
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g., Integration by Parts Drill"
-              className="mt-1 h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm focus:border-[#1A84E6] focus:outline-none"
+              className="mt-1 h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm focus:border-[#0EA5E9] focus:outline-none"
             />
           </div>
           <div>
@@ -83,7 +83,7 @@ export function RequestResourceModal({ open, onClose }: RequestResourceModalProp
               type="text"
               value={courseName}
               onChange={(e) => setCourseName(e.target.value)}
-              className="mt-1 h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm focus:border-[#1A84E6] focus:outline-none"
+              className="mt-1 h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm focus:border-[#0EA5E9] focus:outline-none"
             />
           </div>
           <div>
@@ -157,11 +157,11 @@ export function RequestResourceModal({ open, onClose }: RequestResourceModalProp
           className={cn(
             "cursor-pointer rounded-2xl border-2 border-dashed p-5 text-center transition-colors",
             dragActive
-              ? "border-[#1A84E6] bg-blue-50/70"
-              : "border-slate-300 bg-slate-50/80 hover:border-[#EE4D62]"
+              ? "border-[#0EA5E9] bg-blue-50/70"
+              : "border-slate-300 bg-slate-50/80 hover:border-[#4F46E5]"
           )}
         >
-          <UploadCloud className="mx-auto h-7 w-7 text-[#1A84E6]" />
+          <UploadCloud className="mx-auto h-7 w-7 text-[#0EA5E9]" />
           {attachmentName ? (
             <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">
               <FileUp className="h-3.5 w-3.5" />
@@ -189,7 +189,7 @@ export function RequestResourceModal({ open, onClose }: RequestResourceModalProp
           </button>
           <button
             type="submit"
-            className="rounded-xl bg-[#EE4D62] px-5 py-2 text-xs font-bold text-white hover:bg-[#DF3B51]"
+            className="rounded-xl bg-[#4F46E5] px-5 py-2 text-xs font-bold text-white hover:bg-[#4338CA]"
           >
             Submit Resource Request
           </button>

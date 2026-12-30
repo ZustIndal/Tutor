@@ -2,21 +2,33 @@
 
 import React, { startTransition, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import dynamic from "next/dynamic";
 import { LectureRequest, LectureSlot, LectureStatus } from "@/types";
-import { usePlatform } from "@/components/providers/PlatformProvider";
+import {
+  usePlatformData,
+  usePreferences,
+} from "@/components/providers/PlatformProvider";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { cn } from "@/lib/utils";
 import { LectureFilters } from "./LectureFilters";
 import { LecturesTable } from "./LecturesTable";
 import { LectureMobileCards } from "./LectureMobileCards";
-import { LectureSlotsDrawer } from "./LectureSlotsDrawer";
-import { AttendanceNotesModal } from "./AttendanceNotesModal";
+
+const LectureSlotsDrawer = dynamic(
+  () => import("./LectureSlotsDrawer").then((m) => m.LectureSlotsDrawer),
+  { ssr: false }
+);
+const AttendanceNotesModal = dynamic(
+  () => import("./AttendanceNotesModal").then((m) => m.AttendanceNotesModal),
+  { ssr: false }
+);
 
 type TabFilter = "All" | LectureStatus;
 
 export function LecturesModule() {
   const searchParams = useSearchParams();
-  const { lectures, density, timezone } = usePlatform();
+  const { lectures } = usePlatformData();
+  const { density, timezone } = usePreferences();
 
   const [activeTab, setActiveTab] = useState<TabFilter>("All");
   const [subjectFilter, setSubjectFilter] = useState("All");
@@ -95,7 +107,7 @@ export function LecturesModule() {
         actions={
           <div className="text-xs font-medium text-slate-500">
             Showing times in{" "}
-            <span className="rounded-md border border-slate-200 bg-white px-2 py-0.5 font-bold text-[#1A84E6]">
+            <span className="rounded-md border border-slate-200 bg-white px-2 py-0.5 font-bold text-[#0EA5E9]">
               {timezone}
             </span>{" "}
             (hover times for student local tz)
@@ -141,20 +153,20 @@ export function LecturesModule() {
                 onClick={() => startTransition(() => setActiveTab(tab.key))}
                 className={cn(
                   "relative flex shrink-0 items-center gap-2 px-3 py-3 text-xs sm:px-4 sm:py-3.5 sm:text-sm font-semibold transition-colors",
-                  active ? "text-[#E61E2A]" : "text-slate-500 hover:text-slate-800"
+                  active ? "text-[#F05232]" : "text-slate-500 hover:text-slate-800"
                 )}
               >
                 <span>{tab.label}</span>
                 <span
                   className={cn(
                     "tabular-nums rounded-full px-2 py-0.5 text-xs font-bold",
-                    active ? "bg-rose-100 text-[#E61E2A]" : "bg-slate-200/80 text-slate-600"
+                    active ? "bg-rose-100 text-[#F05232]" : "bg-slate-200/80 text-slate-600"
                   )}
                 >
                   {tab.count}
                 </span>
                 {active && (
-                  <span className="absolute bottom-0 left-2 right-2 h-0.5 rounded-t-full bg-[#E61E2A]" />
+                  <span className="absolute bottom-0 left-2 right-2 h-0.5 rounded-t-full bg-[#F05232]" />
                 )}
               </button>
             );

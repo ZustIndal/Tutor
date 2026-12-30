@@ -88,7 +88,7 @@ export function HubFooter({
                 Email:{" "}
                 <a
                   href={`mailto:${BRAND_CONFIG.support.email}`}
-                  className="text-[#EE4D62] hover:underline"
+                  className="text-[#4F46E5] hover:underline"
                 >
                   {BRAND_CONFIG.support.email}
                 </a>

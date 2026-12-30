@@ -2,7 +2,11 @@
 
 import React, { useEffect, useState } from "react";
 import { Paperclip, Send, Sparkles, X } from "lucide-react";
-import { usePlatform } from "@/components/providers/PlatformProvider";
+import {
+  useOverlays,
+  usePlatformData,
+  useToasts,
+} from "@/components/providers/PlatformProvider";
 import { TimezoneValue } from "@/components/ui/TimezoneValue";
 import { cn } from "@/lib/utils";
 
@@ -22,13 +26,11 @@ export function StudentConnectDrawer() {
   const {
     isStudentConnectOpen,
     closeStudentConnect,
-    threads,
     activeThreadId,
     setActiveThreadId,
-    markThreadRead,
-    sendThreadMessage,
-    addToast,
-  } = usePlatform();
+  } = useOverlays();
+  const { threads, markThreadRead, sendThreadMessage } = usePlatformData();
+  const { addToast } = useToasts();
 
   const [draft, setDraft] = useState("");
   const [selectedAttachment, setSelectedAttachment] = useState<string | null>(null);
@@ -114,13 +116,13 @@ export function StudentConnectDrawer() {
                 className={cn(
                   "inline-flex shrink-0 items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold transition-all",
                   isActive
-                    ? "border-[#EE4D62] bg-rose-50 text-[#E61E2A] shadow-2xs"
+                    ? "border-[#4F46E5] bg-rose-50 text-[#F05232] shadow-2xs"
                     : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
                 )}
               >
                 <span>{thread.studentName.split(" ")[0]}</span>
                 {thread.unreadCount > 0 && (
-                  <span className="tabular-nums flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#EE4D62] px-1 text-[10px] font-bold text-white">
+                  <span className="tabular-nums flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#4F46E5] px-1 text-[10px] font-bold text-white">
                     {thread.unreadCount}
                   </span>
                 )}
@@ -170,7 +172,7 @@ export function StudentConnectDrawer() {
                   className={cn(
                     "max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm shadow-2xs",
                     isTeacher
-                      ? "rounded-br-sm bg-[#EE4D62] text-white"
+                      ? "rounded-br-sm bg-[#4F46E5] text-white"
                       : "rounded-bl-sm border border-slate-200/80 bg-slate-100/90 text-slate-800"
                   )}
                 >
@@ -181,7 +183,7 @@ export function StudentConnectDrawer() {
                         "mt-2 inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] font-semibold",
                         isTeacher
                           ? "bg-white/20 text-white"
-                          : "bg-white text-[#1A84E6] border border-slate-200"
+                          : "bg-white text-[#0EA5E9] border border-slate-200"
                       )}
                     >
                       <Paperclip className="h-3 w-3" />
@@ -200,7 +202,7 @@ export function StudentConnectDrawer() {
         {/* Quick Reply Chips + Composer */}
         <div className="border-t border-slate-200/80 bg-white/95 px-4 py-3">
           <div className="mb-2.5 flex flex-wrap items-center gap-1.5">
-            <Sparkles className="h-3.5 w-3.5 text-[#EE4D62]" />
+            <Sparkles className="h-3.5 w-3.5 text-[#4F46E5]" />
             {QUICK_REPLIES.map((chip) => (
               <button
                 key={chip}
@@ -209,7 +211,7 @@ export function StudentConnectDrawer() {
                   sendThreadMessage(activeThread.id, chip);
                   addToast({ title: `Sent "${chip}"`, variant: "info" });
                 }}
-                className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 transition-colors hover:border-[#EE4D62]/50 hover:bg-rose-50 hover:text-[#E61E2A]"
+                className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 transition-colors hover:border-[#4F46E5]/50 hover:bg-rose-50 hover:text-[#F05232]"
               >
                 {chip}
               </button>
@@ -230,7 +232,7 @@ export function StudentConnectDrawer() {
                       setSelectedAttachment(file);
                       setShowAttachmentPicker(false);
                     }}
-                    className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:border-[#1A84E6] hover:text-[#1A84E6]"
+                    className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:border-[#0EA5E9] hover:text-[#0EA5E9]"
                   >
                     + {file}
                   </button>
@@ -240,7 +242,7 @@ export function StudentConnectDrawer() {
           )}
 
           {selectedAttachment && (
-            <div className="mb-2 flex items-center justify-between rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-xs font-medium text-[#1A84E6]">
+            <div className="mb-2 flex items-center justify-between rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-xs font-medium text-[#0EA5E9]">
               <span className="inline-flex items-center gap-1.5">
                 <Paperclip className="h-3.5 w-3.5" />
                 {selectedAttachment}
@@ -264,7 +266,7 @@ export function StudentConnectDrawer() {
               className={cn(
                 "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition-colors",
                 showAttachmentPicker
-                  ? "border-[#1A84E6] bg-blue-50 text-[#1A84E6]"
+                  ? "border-[#0EA5E9] bg-blue-50 text-[#0EA5E9]"
                   : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
               )}
             >
@@ -281,13 +283,13 @@ export function StudentConnectDrawer() {
                 }
               }}
               placeholder={`Message ${activeThread.studentName.split(" ")[0]}...`}
-              className="h-10 flex-1 rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1A84E6] focus:outline-none"
+              className="h-10 flex-1 rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0EA5E9] focus:outline-none"
             />
             <button
               type="button"
               onClick={handleSend}
               aria-label="Send message"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EE4D62] text-white shadow-xs transition-colors hover:bg-[#DF3B51]"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#4F46E5] text-white shadow-xs transition-colors hover:bg-[#4338CA]"
             >
               <Send className="h-4 w-4" />
             </button>

@@ -1,4 +1,5 @@
 import { BRAND_CONFIG, TimezoneCode } from "@/lib/brand";
+import { RegisterAccountPayload, RegisteredAccount, UserRole } from "@/types";
 
 export interface TeacherProfile {
   name: string;
@@ -19,11 +20,17 @@ export interface LoginCredentials {
 export interface AuthSession {
   token: string;
   teacher: TeacherProfile;
+  account?: RegisteredAccount;
 }
 
 export interface IAuthService {
   login(credentials: LoginCredentials): Promise<AuthSession>;
-  loginDemo(): Promise<AuthSession>;
+  loginDemo(role?: UserRole): Promise<AuthSession>;
+  register(payload: RegisterAccountPayload): Promise<{
+    account: RegisteredAccount;
+    token?: string;
+    requiresApproval: boolean;
+  }>;
   logout(): Promise<void>;
   requestPasswordReset(email: string): Promise<{ dispatched: boolean }>;
   getDefaultTeacher(): TeacherProfile;

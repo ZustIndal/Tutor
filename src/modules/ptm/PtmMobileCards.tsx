@@ -58,7 +58,7 @@ export function PtmMobileCards({ rows, onOpenFeedback }: PtmMobileCardsProps) {
                 e.stopPropagation();
                 onOpenFeedback(row);
               }}
-              className="inline-flex items-center gap-1 rounded-xl bg-blue-50 px-3 py-1.5 text-xs font-bold text-[#1A84E6]"
+              className="inline-flex items-center gap-1 rounded-xl bg-blue-50 px-3 py-1.5 text-xs font-bold text-[#0EA5E9]"
             >
               <MessageSquarePlus className="h-3.5 w-3.5" />
               {row.feedbackStatus === "Submitted" ? "View / Edit" : "Add Feedback"}

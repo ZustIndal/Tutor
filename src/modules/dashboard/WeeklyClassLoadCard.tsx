@@ -42,7 +42,7 @@ export const WeeklyClassLoadCard = React.memo(function WeeklyClassLoadCard() {
                 <span
                   className={cn(
                     "text-xs font-bold tabular-nums",
-                    isPeak ? "text-[#E61E2A]" : "text-slate-600"
+                    isPeak ? "text-[#F05232]" : "text-slate-600"
                   )}
                 >
                   {d.classes}
@@ -52,8 +52,8 @@ export const WeeklyClassLoadCard = React.memo(function WeeklyClassLoadCard() {
                     className={cn(
                       "w-full max-w-[36px] rounded-t-xl transition-all",
                       isPeak
-                        ? "bg-gradient-to-t from-[#EE4D62] to-[#FF7B8C] shadow-sm"
-                        : "bg-[#1A84E6]/25 hover:bg-[#1A84E6]/45"
+                        ? "bg-gradient-to-t from-[#4F46E5] to-[#FF7B8C] shadow-sm"
+                        : "bg-[#0EA5E9]/25 hover:bg-[#0EA5E9]/45"
                     )}
                     style={{ height: `${heightPct}%` }}
                   />

@@ -4,14 +4,18 @@ import React, { useMemo, useState } from "react";
 import { Calendar, Database, RefreshCw, Sparkles } from "lucide-react";
 import { DemoRequest } from "@/types";
 import { DemoEmptyStateIllustration } from "@/components/brand/HeroIllustrations";
-import { usePlatform } from "@/components/providers/PlatformProvider";
+import {
+  usePlatformData,
+  useToasts,
+} from "@/components/providers/PlatformProvider";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { cn } from "@/lib/utils";
 import { DemoCard } from "./DemoCard";
 
 export function DemosModule() {
-  const { demos, updateDemoStatus, clearDemos, loadSampleDemos, addToast } =
-    usePlatform();
+  const { demos, updateDemoStatus, clearDemos, loadSampleDemos } =
+    usePlatformData();
+  const { addToast } = useToasts();
 
   const [activeStatus, setActiveStatus] = useState<DemoRequest["status"]>("Open");
   const [dateFilter, setDateFilter] = useState("");
@@ -78,7 +82,7 @@ export function DemosModule() {
                 <button
                   type="button"
                   onClick={() => setDateFilter("")}
-                  className="text-[11px] font-bold text-[#1A84E6] hover:underline"
+                  className="text-[11px] font-bold text-[#0EA5E9] hover:underline"
                 >
                   Clear
                 </button>
@@ -91,7 +95,7 @@ export function DemosModule() {
               className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
             >
               <RefreshCw
-                className={cn("h-3.5 w-3.5 text-[#1A84E6]", refreshing && "animate-spin")}
+                className={cn("h-3.5 w-3.5 text-[#0EA5E9]", refreshing && "animate-spin")}
               />
               <span>Refresh</span>
             </button>
@@ -101,7 +105,7 @@ export function DemosModule() {
               onClick={() => (demos.length > 0 ? clearDemos() : loadSampleDemos())}
               className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
             >
-              <Database className="h-3.5 w-3.5 text-[#EE4D62]" />
+              <Database className="h-3.5 w-3.5 text-[#4F46E5]" />
               <span>{demos.length > 0 ? "Show Empty State" : "Load Sample Demos"}</span>
             </button>
           </>
@@ -129,8 +133,8 @@ export function DemosModule() {
               key: "Declined",
               label: "Declined Demos",
               count: counts.Declined,
-              accent: "border-[#EE4D62]",
-              badge: "bg-rose-50 text-[#E61E2A]",
+              accent: "border-[#4F46E5]",
+              badge: "bg-rose-50 text-[#F05232]",
             },
           ] as const
         ).map((tab) => {
@@ -187,7 +191,7 @@ export function DemosModule() {
               <button
                 type="button"
                 onClick={loadSampleDemos}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#EE4D62] px-4 py-2 text-xs font-bold text-white hover:bg-[#DF3B51]"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#4F46E5] px-4 py-2 text-xs font-bold text-white hover:bg-[#4338CA]"
               >
                 <Sparkles className="h-3.5 w-3.5" />
                 Load Sample Demos

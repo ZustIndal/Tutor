@@ -38,6 +38,7 @@ export function ForgotPasswordModal({
       title: "Password reset link sent",
       description: `Recovery instructions dispatched to ${resetEmail.trim()}.`,
       variant: "success",
+      category: "credentials",
     });
   };
 
@@ -85,7 +86,7 @@ export function ForgotPasswordModal({
               value={resetEmail}
               onChange={(e) => setResetEmail(e.target.value)}
               placeholder={BRAND_CONFIG.defaultTeacher.email}
-              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#1A84E6] focus:outline-none"
+              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#0EA5E9] focus:outline-none"
             />
           </div>
           <div className="flex justify-end gap-2">
@@ -98,7 +99,7 @@ export function ForgotPasswordModal({
             </button>
             <button
               type="submit"
-              className="rounded-xl bg-[#EE4D62] px-4 py-2 text-xs font-bold text-white hover:bg-[#DF3B51]"
+              className="rounded-xl bg-[#4F46E5] px-4 py-2 text-xs font-bold text-white hover:bg-[#4338CA]"
             >
               Send Reset Link
             </button>

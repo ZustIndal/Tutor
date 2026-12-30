@@ -6,8 +6,8 @@ import { TimezoneValue } from "@/components/ui/TimezoneValue";
 import { cn, formatShortDate } from "@/lib/utils";
 
 const REQUEST_TYPE_BADGE: Record<LectureRequest["requestType"], string> = {
-  "1-on-1 Live": "bg-rose-50 text-[#E61E2A] border-rose-200",
-  "Exam Prep": "bg-blue-50 text-[#1A84E6] border-blue-200",
+  "1-on-1 Live": "bg-rose-50 text-[#F05232] border-rose-200",
+  "Exam Prep": "bg-blue-50 text-[#0EA5E9] border-blue-200",
   "Crash Course": "bg-amber-50 text-amber-800 border-amber-200",
   Batch: "bg-cyan-50 text-[#0D94B0] border-cyan-200",
 };
@@ -109,7 +109,7 @@ export const LecturesTable = React.memo(function LecturesTable({
                 <button
                   type="button"
                   onClick={() => onViewSlots(lec.id)}
-                  className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-bold text-[#1A84E6] transition-colors hover:bg-blue-50"
+                  className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-bold text-[#0EA5E9] transition-colors hover:bg-blue-50"
                 >
                   <span>view Slots</span>
                   <span className="tabular-nums rounded bg-blue-100/80 px-1.5 py-0.5 text-[10px]">

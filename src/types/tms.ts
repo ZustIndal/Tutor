@@ -145,7 +145,9 @@ export interface AvailabilityState {
 export interface ClassroomRoom {
   id: string;
   roomCode: string;
+  studentId?: string;
   studentName: string;
+  tutorName?: string;
   subject: string;
   topic: string;
   date: string;
@@ -155,6 +157,9 @@ export interface ClassroomRoom {
   whiteboardReady: boolean;
   avChecked: boolean;
   participants: number;
+  passcode?: string;
+  waitingRoomEnabled?: boolean;
+  encryptionLabel?: string;
 }
 
 export interface AiToolPreset {

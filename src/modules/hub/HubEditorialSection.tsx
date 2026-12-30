@@ -27,7 +27,7 @@ export function HubEditorialSection({
               className="rounded-xl border border-slate-200/80 bg-slate-50/60 p-4"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="rounded-full bg-rose-50 px-2.5 py-0.5 text-[10px] font-bold text-[#E61E2A]">
+                <span className="rounded-full bg-rose-50 px-2.5 py-0.5 text-[10px] font-bold text-[#F05232]">
                   {ann.tag}
                 </span>
                 <span className="text-[11px] text-slate-400 tabular-nums">
@@ -49,7 +49,7 @@ export function HubEditorialSection({
           <ul className="mt-3 space-y-2 text-xs text-slate-600">
             {HUB_TOPICS.map((topic) => (
               <li key={topic} className="flex items-center gap-2">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#1A84E6]" />
+                <span className="h-1.5 w-1.5 rounded-full bg-[#0EA5E9]" />
                 <span>{topic}</span>
               </li>
             ))}
@@ -58,7 +58,7 @@ export function HubEditorialSection({
             <button
               type="button"
               onClick={onOpenLessonPlans}
-              className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#E61E2A] hover:underline"
+              className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#F05232] hover:underline"
             >
               <Sparkles className="h-3.5 w-3.5" />
               Explore Curated Lesson Plans →
@@ -66,7 +66,7 @@ export function HubEditorialSection({
             <button
               type="button"
               onClick={onOpenFeedback}
-              className="text-xs font-semibold text-[#1A84E6] hover:underline"
+              className="text-xs font-semibold text-[#0EA5E9] hover:underline"
             >
               5-Star Feedback
             </button>
@@ -86,7 +86,7 @@ export function HubEditorialSection({
                 key={rn.id}
                 type="button"
                 onClick={() => onSelectReleaseNote(rn)}
-                className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-bold text-slate-800 hover:border-[#EE4D62] hover:bg-rose-50 hover:text-[#E61E2A]"
+                className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-bold text-slate-800 hover:border-[#4F46E5] hover:bg-rose-50 hover:text-[#F05232]"
               >
                 <span>{rn.code}</span>
                 <span className="text-[10px] font-medium text-slate-400">

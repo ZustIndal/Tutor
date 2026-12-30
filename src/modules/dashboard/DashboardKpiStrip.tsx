@@ -3,10 +3,10 @@
 import React, { useMemo } from "react";
 import Link from "next/link";
 import { CalendarCheck2, GraduationCap, Sparkles, Users } from "lucide-react";
-import { usePlatform } from "@/components/providers/PlatformProvider";
+import { usePlatformData } from "@/components/providers/PlatformProvider";
 
 export function DashboardKpiStrip() {
-  const { lectures, demos, homework, ptms } = usePlatform();
+  const { lectures, demos, homework, ptms } = usePlatformData();
 
   const cards = useMemo(
     () => [
@@ -15,16 +15,16 @@ export function DashboardKpiStrip() {
         value: lectures.filter((l) => l.status === "Open").length,
         hint: "Review schedules & accept slots →",
         href: "/lectures",
-        icon: <CalendarCheck2 className="h-4 w-4 text-[#EE4D62]" />,
-        hoverClass: "hover:border-[#EE4D62]/40 group-hover:text-[#E61E2A]",
+        icon: <CalendarCheck2 className="h-4 w-4 text-[#4F46E5]" />,
+        hoverClass: "hover:border-[#4F46E5]/40 group-hover:text-[#F05232]",
       },
       {
         label: "Open Demo Trials",
         value: demos.filter((d) => d.status === "Open").length,
         hint: "Inspect student briefs & respond →",
         href: "/demos",
-        icon: <Sparkles className="h-4 w-4 text-[#1A84E6]" />,
-        hoverClass: "hover:border-[#1A84E6]/40 group-hover:text-[#1A84E6]",
+        icon: <Sparkles className="h-4 w-4 text-[#0EA5E9]" />,
+        hoverClass: "hover:border-[#0EA5E9]/40 group-hover:text-[#0EA5E9]",
       },
       {
         label: "Homework To Grade",
