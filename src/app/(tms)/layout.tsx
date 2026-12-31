@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, ShieldAlert, Video } from "lucide-react";
@@ -81,16 +81,20 @@ export default function TmsWorkspaceLayout({
   return (
     <div className="flex min-h-[100dvh] flex-col bg-[#F7F7FC] text-[#141226]">
       <GlassHeader onOpenMobileMenu={() => setMobileMenuOpen(true)} />
-      <div className="flex flex-1 min-h-0">
-        <CollapsibleSidebar
-          collapsed={sidebarCollapsed}
-          onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
-          mobileOpen={mobileMenuOpen}
-          onCloseMobile={() => setMobileMenuOpen(false)}
-        />
-        <main className="min-w-0 flex-1 overflow-x-clip px-3 py-4 sm:px-6 sm:py-6 lg:px-8">
-          <div className="mx-auto max-w-[1440px]">{children}</div>
-        </main>
+      <div className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-5 px-3 py-5 sm:px-5 sm:py-7 lg:flex-row lg:items-start lg:px-8">
+        <Suspense
+          fallback={
+            <aside className="hidden shrink-0 rounded-2xl border border-slate-200/80 bg-white shadow-xs lg:sticky lg:top-20 lg:block lg:h-[calc(100dvh-6.5rem)] lg:w-[248px]" />
+          }
+        >
+          <CollapsibleSidebar
+            collapsed={sidebarCollapsed}
+            onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
+            mobileOpen={mobileMenuOpen}
+            onCloseMobile={() => setMobileMenuOpen(false)}
+          />
+        </Suspense>
+        <main className="min-w-0 flex-1 overflow-x-clip">{children}</main>
       </div>
     </div>
   );

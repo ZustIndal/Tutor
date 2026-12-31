@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { usePlatformData } from "@/components/providers/PlatformProvider";
 import { RolePortalLayout } from "@/components/shell/RolePortalLayout";
+import { PortalSectionSidebar } from "@/components/shell/PortalSectionSidebar";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { TimezoneValue } from "@/components/ui/TimezoneValue";
@@ -55,6 +56,8 @@ export const ParentModule = React.memo(function ParentModule() {
 
   const searchParams = useSearchParams();
   const [activeTab, setActiveTab] = useState<ParentTab>("overview");
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [attendanceFilter, setAttendanceFilter] =
     useState<AttendanceFilter>("All");
   const [ptmModalOpen, setPtmModalOpen] = useState(false);
@@ -290,158 +293,180 @@ export const ParentModule = React.memo(function ParentModule() {
     </div>
   );
 
+  const parentGroups = [
+    {
+      title: "Child Progress",
+      items: [
+        {
+          id: "attendance" as ParentTab,
+          label: "Attendance",
+          icon: CalendarCheck2,
+          badge: attendanceRecords.length,
+        },
+        {
+          id: "homework" as ParentTab,
+          label: "Homework",
+          icon: ClipboardList,
+          badge: childHomework.length,
+        },
+      ],
+    },
+    {
+      title: "Meetings & Demos",
+      items: [
+        {
+          id: "ptm" as ParentTab,
+          label: "PTM & Feedback",
+          icon: MessageSquareHeart,
+          badge: childPtms.length,
+        },
+        {
+          id: "demos" as ParentTab,
+          label: "Demo Trials",
+          icon: Sparkles,
+          badge: childDemos.length,
+        },
+      ],
+    },
+  ];
+
+  const parentSectionTitle: Record<ParentTab, string> = {
+    overview: `Parent Portal · ${parentName}`,
+    attendance: "Child Attendance Records",
+    homework: "Homework & Grades",
+    ptm: "PTM & Counsellor Feedback",
+    demos: "Trial Demo Requests",
+  };
+
   return (
-    <RolePortalLayout portalRole="parent">
-      <div className="space-y-6">
-        {/* 1. Header & Quick Actions */}
-        <PageHeader
-          eyebrow="Guardian & Family Overview"
-          eyebrowColorClass="text-emerald-700"
-          title={`Parent Portal · ${parentName}`}
-          subtitle={
-            <span>
-              Linked learner:{" "}
-              <strong className="text-slate-800">{childName}</strong> (
-              {childGrade} · {parentTimezone})
-            </span>
-          }
-          actions={
-            <>
-              <button
-                type="button"
-                onClick={() => setPtmModalOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white shadow-xs transition-colors hover:bg-emerald-700"
-              >
-                <CalendarPlus className="h-3.5 w-3.5" />
-                Request PTM
-              </button>
-              <button
-                type="button"
-                onClick={() => setDemoModalOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#4F46E5] px-3.5 py-2 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#4338CA]"
-              >
-                <Sparkles className="h-3.5 w-3.5" />
-                Book Trial Demo
-              </button>
-            </>
-          }
+    <RolePortalLayout
+      portalRole="parent"
+      onOpenMobileMenu={() => setMobileMenuOpen(true)}
+    >
+      <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
+        <PortalSectionSidebar
+          menuTitle="Parent Menu"
+          ariaLabel="Parent Portal Navigation"
+          topItem={{ id: "overview", label: "Overview", icon: LayoutGrid }}
+          groups={parentGroups}
+          activeId={activeTab}
+          onSelect={setActiveTab}
+          collapsed={sidebarCollapsed}
+          onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
+          mobileOpen={mobileMenuOpen}
+          onCloseMobile={() => setMobileMenuOpen(false)}
         />
 
-        {/* 2. Top KPI Snapshot Strip */}
-        <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <button
-            type="button"
-            onClick={() => setActiveTab("attendance")}
-            className="rounded-2xl border border-emerald-200/80 bg-white p-4 text-left shadow-xs transition-shadow hover:shadow-md"
-          >
-            <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
-              <span>Attendance Rate</span>
-              <CalendarCheck2 className="h-4 w-4 text-emerald-600" />
-            </div>
-            <p className="mt-2 text-2xl font-extrabold text-slate-900 tabular-nums">
-              {summary.attendanceRate !== null
-                ? `${summary.attendanceRate}%`
-                : "—"}
-            </p>
-            <p className="mt-0.5 text-[11px] text-slate-500 tabular-nums">
-              {summary.presentCount} Present · {summary.lateCount} Late ·{" "}
-              {summary.absentCount} Absent
-            </p>
-          </button>
+        <div className="min-w-0 flex-1 space-y-6">
+          {/* 1. Header & Quick Actions */}
+          <PageHeader
+            eyebrow="Guardian & Family Overview"
+            eyebrowColorClass="text-emerald-700"
+            title={parentSectionTitle[activeTab]}
+            subtitle={
+              <span>
+                Linked learner:{" "}
+                <strong className="text-slate-800">{childName}</strong> (
+                {childGrade} · {parentTimezone})
+              </span>
+            }
+            actions={
+              <>
+                <button
+                  type="button"
+                  onClick={() => setPtmModalOpen(true)}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white shadow-xs transition-colors hover:bg-emerald-700"
+                >
+                  <CalendarPlus className="h-3.5 w-3.5" />
+                  Request PTM
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDemoModalOpen(true)}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#4F46E5] px-3.5 py-2 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#4338CA]"
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  Book Trial Demo
+                </button>
+              </>
+            }
+          />
 
-          <button
-            type="button"
-            onClick={() => setActiveTab("attendance")}
-            className="rounded-2xl border border-slate-200/80 bg-white p-4 text-left shadow-xs transition-shadow hover:shadow-md"
-          >
-            <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
-              <span>Confirmed Live Sessions</span>
-              <UserCheck className="h-4 w-4 text-[#0EA5E9]" />
-            </div>
-            <p className="mt-2 text-2xl font-extrabold text-slate-900 tabular-nums">
-              {summary.activeSlots}
-            </p>
-            <p className="mt-0.5 text-[11px] text-slate-500">
-              Tutor-confirmed slots for {childName}
-            </p>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab("homework")}
-            className="rounded-2xl border border-slate-200/80 bg-white p-4 text-left shadow-xs transition-shadow hover:shadow-md"
-          >
-            <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
-              <span>Homework Completed</span>
-              <Award className="h-4 w-4 text-emerald-600" />
-            </div>
-            <p className="mt-2 text-2xl font-extrabold text-slate-900 tabular-nums">
-              {summary.submittedHw} / {childHomework.length}
-            </p>
-            <p className="mt-0.5 text-[11px] text-slate-500">
-              Submitted or graded worksheets
-            </p>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab("ptm")}
-            className="rounded-2xl border border-slate-200/80 bg-white p-4 text-left shadow-xs transition-shadow hover:shadow-md"
-          >
-            <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
-              <span>PTM Feedback Reports</span>
-              <MessageSquareHeart className="h-4 w-4 text-[#4F46E5]" />
-            </div>
-            <p className="mt-2 text-2xl font-extrabold text-slate-900 tabular-nums">
-              {summary.completedPtms}
-            </p>
-            <p className="mt-0.5 text-[11px] text-slate-500">
-              Verified counsellor &amp; tutor notes
-            </p>
-          </button>
-        </section>
-
-        {/* 3. Systematic Section Tabs */}
-        <div
-          role="tablist"
-          aria-label="Parent portal sections"
-          className="flex flex-wrap gap-2 border-b border-slate-200 pb-3"
-        >
-          {tabs.map((tab) => {
-            const Icon = tab.icon;
-            const active = activeTab === tab.id;
-            return (
+          {/* 2. Top KPI Snapshot Strip (cleanly shown on Overview) */}
+          {activeTab === "overview" && (
+            <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
               <button
-                key={tab.id}
                 type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setActiveTab(tab.id)}
-                className={cn(
-                  "inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-colors",
-                  active
-                    ? "bg-[#141226] text-white"
-                    : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-                )}
+                onClick={() => setActiveTab("attendance")}
+                className="rounded-2xl border border-emerald-200/80 bg-white p-4 text-left shadow-xs transition-shadow hover:shadow-md"
               >
-                <Icon className="h-4 w-4" />
-                <span>{tab.label}</span>
-                {typeof tab.count === "number" && (
-                  <span
-                    className={cn(
-                      "rounded-full px-1.5 py-0.5 text-[10px] font-extrabold tabular-nums",
-                      active
-                        ? "bg-white/20 text-white"
-                        : "bg-slate-100 text-slate-600"
-                    )}
-                  >
-                    {tab.count}
-                  </span>
-                )}
+                <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
+                  <span>Attendance Rate</span>
+                  <CalendarCheck2 className="h-4 w-4 text-emerald-600" />
+                </div>
+                <p className="mt-2 text-2xl font-extrabold text-slate-900 tabular-nums">
+                  {summary.attendanceRate !== null
+                    ? `${summary.attendanceRate}%`
+                    : "—"}
+                </p>
+                <p className="mt-0.5 text-[11px] text-slate-500 tabular-nums">
+                  {summary.presentCount} Present · {summary.lateCount} Late ·{" "}
+                  {summary.absentCount} Absent
+                </p>
               </button>
-            );
-          })}
-        </div>
+
+              <button
+                type="button"
+                onClick={() => setActiveTab("attendance")}
+                className="rounded-2xl border border-slate-200/80 bg-white p-4 text-left shadow-xs transition-shadow hover:shadow-md"
+              >
+                <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
+                  <span>Confirmed Live Sessions</span>
+                  <UserCheck className="h-4 w-4 text-[#0EA5E9]" />
+                </div>
+                <p className="mt-2 text-2xl font-extrabold text-slate-900 tabular-nums">
+                  {summary.activeSlots}
+                </p>
+                <p className="mt-0.5 text-[11px] text-slate-500">
+                  Tutor-confirmed slots for {childName}
+                </p>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveTab("homework")}
+                className="rounded-2xl border border-slate-200/80 bg-white p-4 text-left shadow-xs transition-shadow hover:shadow-md"
+              >
+                <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
+                  <span>Homework Completed</span>
+                  <Award className="h-4 w-4 text-emerald-600" />
+                </div>
+                <p className="mt-2 text-2xl font-extrabold text-slate-900 tabular-nums">
+                  {summary.submittedHw} / {childHomework.length}
+                </p>
+                <p className="mt-0.5 text-[11px] text-slate-500">
+                  Submitted or graded worksheets
+                </p>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveTab("ptm")}
+                className="rounded-2xl border border-slate-200/80 bg-white p-4 text-left shadow-xs transition-shadow hover:shadow-md"
+              >
+                <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
+                  <span>PTM Feedback Reports</span>
+                  <MessageSquareHeart className="h-4 w-4 text-[#4F46E5]" />
+                </div>
+                <p className="mt-2 text-2xl font-extrabold text-slate-900 tabular-nums">
+                  {summary.completedPtms}
+                </p>
+                <p className="mt-0.5 text-[11px] text-slate-500">
+                  Verified counsellor &amp; tutor notes
+                </p>
+              </button>
+            </section>
+          )}
 
         {/* 4. Active Section View */}
         {activeTab === "overview" && (
@@ -806,6 +831,7 @@ export const ParentModule = React.memo(function ParentModule() {
             )}
           </section>
         )}
+        </div>
       </div>
 
       <RequestPtmModal

@@ -32,6 +32,7 @@ export type AdminTabId =
   | "attendance"
   | "sessions"
   | "resources"
+  | "hub"
   | "directory";
 
 interface AdminOverviewProps {

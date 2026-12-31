@@ -24,6 +24,7 @@ import {
   useToasts,
 } from "@/components/providers/PlatformProvider";
 import { RolePortalLayout } from "@/components/shell/RolePortalLayout";
+import { PortalSectionSidebar } from "@/components/shell/PortalSectionSidebar";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { TimezoneValue } from "@/components/ui/TimezoneValue";
@@ -73,6 +74,8 @@ export const StudentModule = React.memo(function StudentModule() {
 
   const searchParams = useSearchParams();
   const [activeTab, setActiveTab] = useState<StudentTab>("classes");
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [submittingHomework, setSubmittingHomework] =
     useState<HomeworkItem | null>(null);
   const [previewResource, setPreviewResource] = useState<ResourceItem | null>(
@@ -184,192 +187,171 @@ export const StudentModule = React.memo(function StudentModule() {
     setPreviewResource(res);
   };
 
+  const studentGroups = [
+    {
+      title: "Academics & Records",
+      items: [
+        {
+          id: "attendance" as StudentTab,
+          label: "Attendance",
+          icon: CalendarCheck2,
+        },
+        {
+          id: "homework" as StudentTab,
+          label: "Homework & Grades",
+          icon: FileCheck2,
+          badge: metrics.pendingHomework,
+          badgeTone: "amber" as const,
+        },
+        {
+          id: "notes" as StudentTab,
+          label: "Notes & Sessions",
+          icon: FileText,
+        },
+      ],
+    },
+    {
+      title: "Library & Media",
+      items: [
+        {
+          id: "resources" as StudentTab,
+          label: "Study Library",
+          icon: BookOpen,
+          badge: readyResources.length,
+        },
+        {
+          id: "recordings" as StudentTab,
+          label: "Recordings",
+          icon: PlayCircle,
+        },
+      ],
+    },
+  ];
+
+  const studentSectionTitle: Record<StudentTab, string> = {
+    classes: `Welcome back, ${studentName}`,
+    attendance: "My Attendance Records",
+    homework: "Homework & Grades",
+    resources: "Study Library",
+    notes: "Notes & Session Records",
+    recordings: "Class Recordings",
+  };
+
   return (
-    <RolePortalLayout portalRole="student">
-      <div className="space-y-6">
-        <PageHeader
-          eyebrow="Student Learning Workspace"
-          eyebrowColorClass="text-[#0EA5E9]"
-          title={`Welcome back, ${studentName}`}
-          subtitle={
-            <span>
-              {studentAccount?.grade ?? "Grade 11"} · Primary timezone{" "}
-              <strong className="text-slate-800">
-                {studentAccount?.timezone ?? "EST"}
-              </strong>
-              {isCohortFallbackLectures
-                ? " · Showing active cohort sample schedule"
-                : ""}
-            </span>
-          }
-          actions={
-            <>
-              <Link
-                href={getClassroomSessionUrl(
-                  studentRoom.roomCode,
-                  studentRoom.date,
-                  studentRoom.startTimeIST
-                )}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#4F46E5] px-3.5 py-2 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#F05232]"
-              >
-                <Video className="h-3.5 w-3.5" />
-                Join Classroom (PIN {studentRoom.passcode ?? "8841"})
-              </Link>
-              <Link
-                href="/hub"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
-              >
-                <BookOpen className="h-3.5 w-3.5 text-[#0EA5E9]" />
-                Resource Hub
-              </Link>
-            </>
-          }
+    <RolePortalLayout
+      portalRole="student"
+      onOpenMobileMenu={() => setMobileMenuOpen(true)}
+    >
+      <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
+        <PortalSectionSidebar
+          menuTitle="Student Menu"
+          ariaLabel="Student Portal Navigation"
+          topItem={{
+            id: "classes",
+            label: "My Classes",
+            icon: CalendarClock,
+            badge: metrics.upcomingSlots,
+          }}
+          groups={studentGroups}
+          activeId={activeTab}
+          onSelect={setActiveTab}
+          collapsed={sidebarCollapsed}
+          onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
+          mobileOpen={mobileMenuOpen}
+          onCloseMobile={() => setMobileMenuOpen(false)}
         />
 
-        {/* KPI Cards */}
-        <section className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs">
-            <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
-              <span>Upcoming Live Sessions</span>
-              <CalendarClock className="h-4 w-4 text-[#0EA5E9]" />
-            </div>
-            <p className="mt-2 text-2xl font-extrabold text-slate-900 tabular-nums">
-              {metrics.upcomingSlots}
-            </p>
-            <p className="mt-0.5 text-[11px] text-slate-500">
-              Converted live in header timezone
-            </p>
-          </div>
+        <div className="min-w-0 flex-1 space-y-6">
+          <PageHeader
+            eyebrow="Student Learning Workspace"
+            eyebrowColorClass="text-[#0EA5E9]"
+            title={studentSectionTitle[activeTab]}
+            subtitle={
+              <span>
+                {studentAccount?.grade ?? "Grade 11"} · Primary timezone{" "}
+                <strong className="text-slate-800">
+                  {studentAccount?.timezone ?? "EST"}
+                </strong>
+                {isCohortFallbackLectures
+                  ? " · Showing active cohort sample schedule"
+                  : ""}
+              </span>
+            }
+            actions={
+              <>
+                <Link
+                  href={getClassroomSessionUrl(
+                    studentRoom.roomCode,
+                    studentRoom.date,
+                    studentRoom.startTimeIST
+                  )}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#4F46E5] px-3.5 py-2 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#F05232]"
+                >
+                  <Video className="h-3.5 w-3.5" />
+                  Join Classroom (PIN {studentRoom.passcode ?? "8841"})
+                </Link>
+                <Link
+                  href="/hub"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                >
+                  <BookOpen className="h-3.5 w-3.5 text-[#0EA5E9]" />
+                  Resource Hub
+                </Link>
+              </>
+            }
+          />
 
-          <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs">
-            <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
-              <span>Homework To Submit</span>
-              <ClipboardCheck className="h-4 w-4 text-amber-600" />
-            </div>
-            <p className="mt-2 text-2xl font-extrabold text-slate-900 tabular-nums">
-              {metrics.pendingHomework}
-            </p>
-            <p className="mt-0.5 text-[11px] text-slate-500">
-              Assigned or overdue worksheets
-            </p>
-          </div>
+          {/* KPI Cards (cleanly shown on My Classes home) */}
+          {activeTab === "classes" && (
+            <section className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs">
+                <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
+                  <span>Upcoming Live Sessions</span>
+                  <CalendarClock className="h-4 w-4 text-[#0EA5E9]" />
+                </div>
+                <p className="mt-2 text-2xl font-extrabold text-slate-900 tabular-nums">
+                  {metrics.upcomingSlots}
+                </p>
+                <p className="mt-0.5 text-[11px] text-slate-500">
+                  Converted live in header timezone
+                </p>
+              </div>
 
-          <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs">
-            <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
-              <span>Ready Study Materials</span>
-              <GraduationCap className="h-4 w-4 text-emerald-600" />
-            </div>
-            <p className="mt-2 text-2xl font-extrabold text-slate-900 tabular-nums">
-              {metrics.readyResources}
-            </p>
-            <p className="mt-0.5 text-[11px] text-slate-500">
-              Approved notes &amp; practice tests
-            </p>
-          </div>
-        </section>
+              <button
+                type="button"
+                onClick={() => setActiveTab("homework")}
+                className="rounded-2xl border border-slate-200/80 bg-white p-4 text-left shadow-xs transition-shadow hover:shadow-md"
+              >
+                <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
+                  <span>Homework To Submit</span>
+                  <ClipboardCheck className="h-4 w-4 text-amber-600" />
+                </div>
+                <p className="mt-2 text-2xl font-extrabold text-slate-900 tabular-nums">
+                  {metrics.pendingHomework}
+                </p>
+                <p className="mt-0.5 text-[11px] text-slate-500">
+                  Assigned or overdue worksheets
+                </p>
+              </button>
 
-        {/* Sub-navigation tabs */}
-        <div
-          role="tablist"
-          aria-label="Student Portal Sections"
-          className="flex flex-wrap gap-2 border-b border-slate-200 pb-3"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === "classes"}
-            onClick={() => setActiveTab("classes")}
-            className={cn(
-              "inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-colors",
-              activeTab === "classes"
-                ? "bg-slate-900 text-white"
-                : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
-            )}
-          >
-            <CalendarClock className="h-4 w-4" />
-            My Classes ({metrics.upcomingSlots})
-          </button>
-
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === "attendance"}
-            onClick={() => setActiveTab("attendance")}
-            className={cn(
-              "inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-colors",
-              activeTab === "attendance"
-                ? "bg-[#141226] text-white"
-                : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
-            )}
-          >
-            <CalendarCheck2 className="h-4 w-4" />
-            Attendance
-          </button>
-
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === "homework"}
-            onClick={() => setActiveTab("homework")}
-            className={cn(
-              "inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-colors",
-              activeTab === "homework"
-                ? "bg-slate-900 text-white"
-                : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
-            )}
-          >
-            <FileCheck2 className="h-4 w-4" />
-            Homework &amp; Grades ({studentHomework.length})
-          </button>
-
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === "resources"}
-            onClick={() => setActiveTab("resources")}
-            className={cn(
-              "inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-colors",
-              activeTab === "resources"
-                ? "bg-slate-900 text-white"
-                : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
-            )}
-          >
-            <BookOpen className="h-4 w-4" />
-            Study Library ({readyResources.length})
-          </button>
-
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === "notes"}
-            onClick={() => setActiveTab("notes")}
-            className={cn(
-              "inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-colors",
-              activeTab === "notes"
-                ? "bg-[#141226] text-white"
-                : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
-            )}
-          >
-            <FileText className="h-4 w-4" />
-            Notes &amp; Session Records
-          </button>
-
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === "recordings"}
-            onClick={() => setActiveTab("recordings")}
-            className={cn(
-              "inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-colors",
-              activeTab === "recordings"
-                ? "bg-slate-900 text-white"
-                : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
-            )}
-          >
-            <PlayCircle className="h-4 w-4" />
-            Recordings
-          </button>
-        </div>
+              <button
+                type="button"
+                onClick={() => setActiveTab("resources")}
+                className="rounded-2xl border border-slate-200/80 bg-white p-4 text-left shadow-xs transition-shadow hover:shadow-md"
+              >
+                <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
+                  <span>Ready Study Materials</span>
+                  <GraduationCap className="h-4 w-4 text-emerald-600" />
+                </div>
+                <p className="mt-2 text-2xl font-extrabold text-slate-900 tabular-nums">
+                  {metrics.readyResources}
+                </p>
+                <p className="mt-0.5 text-[11px] text-slate-500">
+                  Approved notes &amp; practice tests
+                </p>
+              </button>
+            </section>
+          )}
 
         {/* CLASSES TAB */}
         {activeTab === "classes" && (
@@ -607,6 +589,7 @@ export const StudentModule = React.memo(function StudentModule() {
         {activeTab === "recordings" && (
           <StudentRecordingsTab studentRoomCode={studentRoom.roomCode} />
         )}
+      </div>
       </div>
 
       <SubmitHomeworkModal

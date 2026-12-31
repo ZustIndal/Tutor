@@ -1,7 +1,12 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { Sparkles } from "lucide-react";
 import { ReleaseNoteRegion } from "@/types";
-import { HUB_ANNOUNCEMENTS, HUB_TOPICS, RELEASE_NOTES_REGIONS } from "@/data";
+import { HUB_TOPICS, RELEASE_NOTES_REGIONS } from "@/data";
+import {
+  getDefaultHubContent,
+  loadHubContent,
+  subscribeHubContent,
+} from "@/modules/hub/hub-content-store";
 
 interface HubEditorialSectionProps {
   onOpenLessonPlans: () => void;
@@ -14,6 +19,16 @@ export function HubEditorialSection({
   onOpenFeedback,
   onSelectReleaseNote,
 }: HubEditorialSectionProps) {
+  const [announcements, setAnnouncements] = useState(
+    () => getDefaultHubContent().announcements
+  );
+
+  useEffect(() => {
+    const sync = () => setAnnouncements(loadHubContent().announcements);
+    sync();
+    return subscribeHubContent(sync);
+  }, []);
+
   return (
     <section className="deferred-card grid grid-cols-1 gap-6 lg:grid-cols-3">
       <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs lg:col-span-2">
@@ -21,7 +36,7 @@ export function HubEditorialSection({
           Editorial Announcements &amp; Academic Updates
         </h2>
         <div className="mt-4 space-y-3">
-          {HUB_ANNOUNCEMENTS.map((ann) => (
+          {announcements.map((ann) => (
             <div
               key={ann.id}
               className="rounded-xl border border-slate-200/80 bg-slate-50/60 p-4"

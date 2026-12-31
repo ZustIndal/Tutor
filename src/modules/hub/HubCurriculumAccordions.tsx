@@ -1,12 +1,15 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { ChevronDown, ExternalLink } from "lucide-react";
 import { CurriculumRegion, TestBlueprintDoc } from "@/types";
 import {
   CURRICULUM_REGIONS,
-  OFFICIAL_CURRICULUM_LINKS,
-  REFERENCE_BOOKS,
   TEST_BLUEPRINT_DOCS,
 } from "@/data";
+import {
+  getDefaultHubContent,
+  loadHubContent,
+  subscribeHubContent,
+} from "@/modules/hub/hub-content-store";
 import { cn } from "@/lib/utils";
 import { AccordionId } from "./HubNavbar";
 
@@ -25,6 +28,14 @@ export function HubCurriculumAccordions({
   onSelectTestDoc,
   onExternalLinkClick,
 }: HubCurriculumAccordionsProps) {
+  const [hubContent, setHubContent] = useState(getDefaultHubContent);
+
+  useEffect(() => {
+    const sync = () => setHubContent(loadHubContent());
+    sync();
+    return subscribeHubContent(sync);
+  }, []);
+
   const accordionCardClass = (id: AccordionId) =>
     cn(
       "overflow-hidden rounded-2xl border bg-white shadow-xs transition-all",
@@ -103,7 +114,7 @@ export function HubCurriculumAccordions({
         {openAccordion === "official-links" && (
           <div className="border-t border-slate-100 px-6 pb-6 pt-4">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
-              {OFFICIAL_CURRICULUM_LINKS.map((linkItem) => (
+              {hubContent.officialLinks.map((linkItem) => (
                 <button
                   key={linkItem.label}
                   type="button"
@@ -152,7 +163,7 @@ export function HubCurriculumAccordions({
 
         {openAccordion === "reference-books" && (
           <div className="grid grid-cols-1 gap-4 border-t border-slate-100 px-6 pb-6 pt-4 md:grid-cols-3">
-            {REFERENCE_BOOKS.map((group) => (
+            {hubContent.referenceBooks.map((group) => (
               <div
                 key={group.subject}
                 className="rounded-xl border border-slate-200 bg-slate-50/70 p-4"

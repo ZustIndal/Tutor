@@ -7,6 +7,7 @@ import {
   ChevronDown,
   Globe,
   LogOut,
+  Menu,
   RotateCcw,
   UserPlus,
 } from "lucide-react";
@@ -24,6 +25,7 @@ import { cn } from "@/lib/utils";
 
 interface RolePortalLayoutProps {
   portalRole: Exclude<UserRole, "tutor">;
+  onOpenMobileMenu?: () => void;
   children: React.ReactNode;
 }
 
@@ -31,6 +33,7 @@ const ALL_ROLES: UserRole[] = ["tutor", "student", "parent", "admin"];
 
 export function RolePortalLayout({
   portalRole,
+  onOpenMobileMenu,
   children,
 }: RolePortalLayoutProps) {
   const router = useRouter();
@@ -117,8 +120,18 @@ export function RolePortalLayout({
     <div className="min-h-screen bg-[#F7F7FC]">
       <header className="sticky top-0 z-40 glass-surface border-b border-slate-200/80">
         <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between gap-2 px-3 sm:h-16 sm:px-5 lg:px-8">
-          {/* Left: Brand + Active Portal Pill */}
+          {/* Left: Mobile Menu + Brand + Active Portal Pill */}
           <div className="flex min-w-0 shrink-0 items-center gap-2 sm:gap-3">
+            {onOpenMobileMenu && (
+              <button
+                type="button"
+                onClick={onOpenMobileMenu}
+                aria-label="Open navigation menu"
+                className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white/80 text-slate-700 hover:bg-slate-50 lg:hidden"
+              >
+                <Menu className="h-[18px] w-[18px] sm:h-5 sm:w-5" />
+              </button>
+            )}
             <Link
               href={portalMeta.homeHref}
               className="shrink-0 focus:outline-none"

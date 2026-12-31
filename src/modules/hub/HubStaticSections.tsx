@@ -1,6 +1,11 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { HelpCircle, Newspaper, ShieldCheck } from "lucide-react";
-import { HUB_BLOG_POSTS, HUB_FAQS, HUB_POLICIES } from "@/data";
+import { HUB_BLOG_POSTS, HUB_POLICIES } from "@/data";
+import {
+  getDefaultHubContent,
+  loadHubContent,
+  subscribeHubContent,
+} from "@/modules/hub/hub-content-store";
 import { HubSectionView } from "./HubNavbar";
 
 interface HubStaticSectionsProps {
@@ -9,6 +14,14 @@ interface HubStaticSectionsProps {
 }
 
 export function HubStaticSections({ activeNav, onBackHome }: HubStaticSectionsProps) {
+  const [faqs, setFaqs] = useState(() => getDefaultHubContent().faqs);
+
+  useEffect(() => {
+    const sync = () => setFaqs(loadHubContent().faqs);
+    sync();
+    return subscribeHubContent(sync);
+  }, []);
+
   if (activeNav === "policies") {
     return (
       <section className="space-y-4">
@@ -57,7 +70,7 @@ export function HubStaticSections({ activeNav, onBackHome }: HubStaticSectionsPr
           </button>
         </div>
         <div className="space-y-3">
-          {HUB_FAQS.map((item) => (
+          {faqs.map((item) => (
             <div
               key={item.q}
               className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs"
