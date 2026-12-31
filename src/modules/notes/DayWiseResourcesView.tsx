@@ -323,6 +323,18 @@ export function DayWiseResourcesView({
                     </p>
 
                     <div className="mt-2.5 flex flex-wrap items-center gap-2 text-[11px] text-slate-500 tabular-nums">
+                      <span
+                        className={cn(
+                          "rounded-full px-2 py-0.5 text-[10px] font-extrabold",
+                          (rec.studentAttendance ?? "Present") === "Present"
+                            ? "bg-emerald-600 text-white"
+                            : rec.studentAttendance === "Late"
+                              ? "bg-amber-500 text-white"
+                              : "bg-[#F05232] text-white"
+                        )}
+                      >
+                        {rec.studentAttendance ?? "Present"}
+                      </span>
                       <span>
                         {rec.pageCount} page{rec.pageCount === 1 ? "" : "s"}
                       </span>

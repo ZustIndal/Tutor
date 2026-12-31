@@ -80,8 +80,15 @@ export function SecureClassroomModule() {
   const requestedTimeParam = searchParams.get("time")?.trim() || "";
 
   const { hydrated, isAuthenticated, activeRole } = usePreferences();
-  const { classrooms, currentAccount, lectures, switchRoleDemo } =
-    usePlatformData();
+  const {
+    classrooms,
+    currentAccount,
+    lectures,
+    ptms,
+    confirmPtmRequest,
+    completePtmMeeting,
+    switchRoleDemo,
+  } = usePlatformData();
   const { addToast } = useToasts();
 
   const senderIdRef = useRef(
@@ -106,14 +113,27 @@ export function SecureClassroomModule() {
 
     const firstLecture = lectures[0];
     if (requestedRoomParam && firstLecture) {
+      const upperCode = requestedRoomParam.toUpperCase();
+      const isPtmRoom = upperCode.startsWith("PTM-");
+      const isCounsellorRoom = upperCode.startsWith("CNS-");
       return {
         id: requestedRoomParam,
         roomCode: requestedRoomParam,
         studentId: firstLecture.studentId,
-        studentName: firstLecture.studentName,
+        studentName: isCounsellorRoom
+          ? "Academic Counsellor"
+          : firstLecture.studentName,
         tutorName: firstLecture.respondedBy,
-        subject: firstLecture.subject,
-        topic: firstLecture.courseName,
+        subject: isPtmRoom
+          ? "Virtual PTM"
+          : isCounsellorRoom
+            ? "Counsellor Meeting"
+            : firstLecture.subject,
+        topic: isPtmRoom
+          ? "Parent-Teacher Review Meeting"
+          : isCounsellorRoom
+            ? "Private Tutor ↔ Counsellor Sync"
+            : firstLecture.courseName,
         date: firstLecture.startDate,
         startTimeIST: firstLecture.preferredTimings.timeIST,
         studentTimezone: firstLecture.studentTimezone,
@@ -150,10 +170,43 @@ export function SecureClassroomModule() {
     );
   }, [classrooms, requestedRoomParam, activeRole, currentAccount, lectures]);
 
-  const isHost = activeRole === "tutor";
+  const upperRoomCode = room.roomCode.toUpperCase();
+  const isPtmRoom = upperRoomCode.startsWith("PTM-");
+  const isCounsellorRoom = upperRoomCode.startsWith("CNS-");
+  const isMeetingRoom = isPtmRoom || isCounsellorRoom;
+  const isHost =
+    activeRole === "tutor" ||
+    (activeRole === "admin" && isMeetingRoom);
   const isOneToOne = room.participants <= 2;
-  const isAuthorizedParticipant =
-    activeRole === "tutor" || activeRole === "student";
+  const isAuthorizedParticipant = isCounsellorRoom
+    ? activeRole === "tutor" || activeRole === "admin"
+    : isPtmRoom
+      ? activeRole === "tutor" ||
+        activeRole === "parent" ||
+        activeRole === "admin"
+      : activeRole === "tutor" || activeRole === "student";
+
+  const matchedPtm = useMemo(() => {
+    if (!isPtmRoom) return null;
+    const baseId = room.roomCode.replace(/-LIVE$/i, "").toLowerCase();
+    return ptms.find((p) => p.id.toLowerCase() === baseId) ?? null;
+  }, [isPtmRoom, room.roomCode, ptms]);
+
+  const isPtmApproved =
+    !isPtmRoom ||
+    (matchedPtm
+      ? matchedPtm.requestStatus === "Approved" ||
+        matchedPtm.meetingStatus === "Completed"
+      : true);
+
+  const myParticipantRole: "tutor" | "student" | "parent" | "counsellor" =
+    activeRole === "admin"
+      ? "counsellor"
+      : activeRole === "parent"
+        ? "parent"
+        : activeRole === "tutor"
+          ? "tutor"
+          : "student";
 
   const expectedPasscode = room.passcode ?? "8841";
   const sessionDate = requestedDateParam || room.date;
@@ -164,13 +217,29 @@ export function SecureClassroomModule() {
   );
   const [pastSessions, setPastSessions] = useState<SessionSummaryMeta[]>([]);
   const tutorDisplayName =
-    isHost && currentAccount
+    myParticipantRole === "tutor" && currentAccount
       ? currentAccount.name
       : room.tutorName ?? BRAND_CONFIG.defaultTeacher.name;
   const studentDisplayName =
-    activeRole === "student" && currentAccount
+    (activeRole === "student" || activeRole === "parent") && currentAccount
       ? currentAccount.name
       : room.studentName;
+  const counsellorDisplayName =
+    myParticipantRole === "counsellor" && currentAccount
+      ? currentAccount.name
+      : matchedPtm?.counsellor ?? "Neha Kulkarni";
+  const parentDisplayName =
+    myParticipantRole === "parent" && currentAccount
+      ? currentAccount.name
+      : matchedPtm?.parentName ?? "Vikram Sharma";
+  const myDisplayName =
+    myParticipantRole === "counsellor"
+      ? counsellorDisplayName
+      : myParticipantRole === "parent"
+        ? parentDisplayName
+        : myParticipantRole === "tutor"
+          ? tutorDisplayName
+          : studentDisplayName;
 
   const [stage, setStage] = useState<ClassroomStage>("lobby");
   const [viewingArchive, setViewingArchive] = useState(false);
@@ -178,6 +247,7 @@ export function SecureClassroomModule() {
     hydrated &&
     isAuthenticated &&
     isAuthorizedParticipant &&
+    isPtmApproved &&
     !viewingArchive &&
     (stage === "lobby" || stage === "waiting" || stage === "live");
 
@@ -582,10 +652,38 @@ export function SecureClassroomModule() {
     addToast,
   ]);
 
-  // Keep remote state in sync with local auto-started mic/cam in live stage
+  // Keep remote state in sync with local auto-started mic/cam in live stage (all 3 PTM roles + normal class)
   useEffect(() => {
-    if (stage !== "live") return;
-    if (isHost) {
+    if (stage !== "live" || !isPtmApproved) return;
+    if (myParticipantRole === "counsellor") {
+      if (
+        roomState.counsellorMicOn !== media.micEnabled ||
+        roomState.counsellorCamOn !== media.camEnabled ||
+        !roomState.counsellorPresent
+      ) {
+        updateAndSyncRoom((prev) => ({
+          ...prev,
+          counsellorPresent: true,
+          counsellorName: counsellorDisplayName,
+          counsellorMicOn: media.micEnabled,
+          counsellorCamOn: media.camEnabled,
+        }));
+      }
+    } else if (myParticipantRole === "parent") {
+      if (
+        roomState.parentMicOn !== media.micEnabled ||
+        roomState.parentCamOn !== media.camEnabled ||
+        !roomState.parentPresent
+      ) {
+        updateAndSyncRoom((prev) => ({
+          ...prev,
+          parentPresent: true,
+          parentName: parentDisplayName,
+          parentMicOn: media.micEnabled,
+          parentCamOn: media.camEnabled,
+        }));
+      }
+    } else if (myParticipantRole === "tutor") {
       if (
         roomState.tutorMicOn !== media.micEnabled ||
         roomState.tutorCamOn !== media.camEnabled
@@ -613,9 +711,18 @@ export function SecureClassroomModule() {
     }
   }, [
     stage,
-    isHost,
+    isPtmApproved,
+    myParticipantRole,
+    counsellorDisplayName,
+    parentDisplayName,
     media.micEnabled,
     media.camEnabled,
+    roomState.counsellorPresent,
+    roomState.counsellorMicOn,
+    roomState.counsellorCamOn,
+    roomState.parentPresent,
+    roomState.parentMicOn,
+    roomState.parentCamOn,
     roomState.tutorMicOn,
     roomState.tutorCamOn,
     roomState.studentMicOn,
@@ -796,22 +903,56 @@ export function SecureClassroomModule() {
 
   const handleTutorEnterLive = useCallback(() => {
     updateAndSyncRoom(
-      (prev) => ({
-        ...prev,
-        tutorPresent: true,
-        tutorName: tutorDisplayName,
-        sessionEnded: false,
-        tutorMicOn: media.micEnabled,
-        tutorCamOn: media.camEnabled,
-      }),
+      (prev) =>
+        myParticipantRole === "counsellor"
+          ? {
+              ...prev,
+              counsellorPresent: true,
+              counsellorName: counsellorDisplayName,
+              sessionEnded: false,
+              counsellorMicOn: isPtmApproved ? media.micEnabled : false,
+              counsellorCamOn: isPtmApproved ? media.camEnabled : false,
+            }
+          : {
+              ...prev,
+              tutorPresent: true,
+              tutorName: tutorDisplayName,
+              sessionEnded: false,
+              tutorMicOn: isPtmApproved ? media.micEnabled : false,
+              tutorCamOn: isPtmApproved ? media.camEnabled : false,
+            },
       true
     );
     setStage("live");
-  }, [updateAndSyncRoom, tutorDisplayName, media.micEnabled, media.camEnabled]);
+  }, [
+    updateAndSyncRoom,
+    myParticipantRole,
+    counsellorDisplayName,
+    tutorDisplayName,
+    isPtmApproved,
+    media.micEnabled,
+    media.camEnabled,
+  ]);
 
   const handleStudentRequestEntry = useCallback(
     (e: React.FormEvent) => {
       e.preventDefault();
+      if (myParticipantRole === "parent" && isPtmRoom) {
+        updateAndSyncRoom(
+          (prev) => ({
+            ...prev,
+            parentName: parentDisplayName,
+            parentPresent: true,
+            parentMicOn: isPtmApproved ? media.micEnabled : false,
+            parentCamOn: isPtmApproved ? media.camEnabled : false,
+            sessionEnded: false,
+          }),
+          true
+        );
+        setStage("live");
+        return;
+      }
+
       if (pinInput.trim() !== expectedPasscode) {
         setPinError(
           `Incorrect room passcode. Verify your 4-digit PIN (Demo PIN: ${expectedPasscode}).`
@@ -841,6 +982,10 @@ export function SecureClassroomModule() {
       setStage(autoEnter ? "live" : "waiting");
     },
     [
+      myParticipantRole,
+      isPtmRoom,
+      isPtmApproved,
+      parentDisplayName,
       pinInput,
       expectedPasscode,
       roomState.roomLocked,
@@ -860,21 +1005,38 @@ export function SecureClassroomModule() {
     flushPersistedRoomState(sessionId);
     updateAndSyncRoom(
       (prev) =>
-        isHost
-          ? { ...prev, tutorPresent: false, screenSharingBy: null }
-          : {
-              ...prev,
-              studentPresent: false,
-              studentWaiting: false,
-              recordingByStudent: false,
-              handRaised: false,
-            },
+        myParticipantRole === "counsellor"
+          ? { ...prev, counsellorPresent: false, counsellorCamOn: false, counsellorMicOn: false }
+          : myParticipantRole === "parent"
+            ? { ...prev, parentPresent: false, parentCamOn: false, parentMicOn: false }
+            : myParticipantRole === "tutor"
+              ? { ...prev, tutorPresent: false, screenSharingBy: null }
+              : {
+                  ...prev,
+                  studentPresent: false,
+                  studentWaiting: false,
+                  recordingByStudent: false,
+                  handRaised: false,
+                },
       true
     );
-    router.push(isHost ? "/tutor-connect" : "/student");
+    const exitHref =
+      activeRole === "admin"
+        ? "/admin"
+        : activeRole === "parent"
+          ? "/parent"
+          : activeRole === "tutor"
+            ? isPtmRoom || isCounsellorRoom
+              ? "/ptm"
+              : "/tutor-connect"
+            : "/student";
+    router.push(exitHref);
   }, [
     studentPopoutPip,
     isHost,
+    activeRole,
+    isPtmRoom,
+    isCounsellorRoom,
     recorder,
     stopAllMedia,
     room.roomCode,
@@ -1187,8 +1349,8 @@ export function SecureClassroomModule() {
       const now = new Date();
       const msg: ClassroomChatMessage = {
         id: `MSG-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
-        senderRole: isHost ? "tutor" : "student",
-        senderName: isHost ? tutorDisplayName : studentDisplayName,
+        senderRole: myParticipantRole,
+        senderName: myDisplayName,
         text: clean,
         timeLabel: `${String(now.getHours()).padStart(2, "0")}:${String(
           now.getMinutes()
@@ -1212,7 +1374,7 @@ export function SecureClassroomModule() {
       });
       setChatInput("");
     },
-    [chatInput, isHost, tutorDisplayName, studentDisplayName, sessionId, room.roomCode]
+    [chatInput, myParticipantRole, myDisplayName, sessionId, room.roomCode]
   );
 
   const handleSelectSession = useCallback(
@@ -1275,19 +1437,40 @@ export function SecureClassroomModule() {
   }, []);
 
   const handleToggleLiveMic = useCallback(async () => {
-    if (!isHost && roomState.studentMicMutedByHost) return;
+    if (!isPtmApproved) return;
+    if (myParticipantRole === "student" && roomState.studentMicMutedByHost)
+      return;
     const nextMic = await toggleMic();
     updateAndSyncRoom((prev) =>
-      isHost ? { ...prev, tutorMicOn: nextMic } : { ...prev, studentMicOn: nextMic }
+      myParticipantRole === "counsellor"
+        ? { ...prev, counsellorMicOn: nextMic }
+        : myParticipantRole === "parent"
+          ? { ...prev, parentMicOn: nextMic }
+          : myParticipantRole === "tutor"
+            ? { ...prev, tutorMicOn: nextMic }
+            : { ...prev, studentMicOn: nextMic }
     );
-  }, [isHost, roomState.studentMicMutedByHost, toggleMic, updateAndSyncRoom]);
+  }, [
+    isPtmApproved,
+    myParticipantRole,
+    roomState.studentMicMutedByHost,
+    toggleMic,
+    updateAndSyncRoom,
+  ]);
 
   const handleToggleLiveCam = useCallback(async () => {
+    if (!isPtmApproved) return;
     const nextCam = await toggleCamera();
     updateAndSyncRoom((prev) =>
-      isHost ? { ...prev, tutorCamOn: nextCam } : { ...prev, studentCamOn: nextCam }
+      myParticipantRole === "counsellor"
+        ? { ...prev, counsellorCamOn: nextCam }
+        : myParticipantRole === "parent"
+          ? { ...prev, parentCamOn: nextCam }
+          : myParticipantRole === "tutor"
+            ? { ...prev, tutorCamOn: nextCam }
+            : { ...prev, studentCamOn: nextCam }
     );
-  }, [isHost, toggleCamera, updateAndSyncRoom]);
+  }, [isPtmApproved, myParticipantRole, toggleCamera, updateAndSyncRoom]);
 
   const handleToggleLiveShare = useCallback(async () => {
     const starting = !media.screenEnabled;
@@ -1331,30 +1514,36 @@ export function SecureClassroomModule() {
   }, [studentPopoutPip]);
 
   const handleEndSessionForAll = useCallback(() => {
-    saveDailySessionResource({
-      id: sessionId,
-      roomCode: room.roomCode,
-      studentId: room.studentId ?? room.roomCode,
-      studentName: roomState.studentName,
-      tutorName: roomState.tutorName,
-      subject: room.subject,
-      topic: room.topic,
-      sessionDate,
-      sessionTimeIST,
-      endedAt: new Date().toISOString(),
-      pages: roomState.pages,
-      messages: roomState.messages,
-      studentAttendance:
-        roomState.studentPresent || roomState.studentAdmitted
-          ? "Present"
-          : "Absent",
-    });
+    if (isPtmRoom && matchedPtm) {
+      completePtmMeeting(matchedPtm.id);
+    } else {
+      saveDailySessionResource({
+        id: sessionId,
+        roomCode: room.roomCode,
+        studentId: room.studentId ?? room.roomCode,
+        studentName: roomState.studentName,
+        tutorName: roomState.tutorName,
+        subject: room.subject,
+        topic: room.topic,
+        sessionDate,
+        sessionTimeIST,
+        endedAt: new Date().toISOString(),
+        pages: roomState.pages,
+        messages: roomState.messages,
+        studentAttendance:
+          roomState.studentPresent || roomState.studentAdmitted
+            ? "Present"
+            : "Absent",
+      });
+    }
     updateAndSyncRoom(
       (prev) => ({
         ...prev,
         sessionEnded: true,
         tutorPresent: false,
         studentPresent: false,
+        counsellorPresent: false,
+        parentPresent: false,
       }),
       true
     );
@@ -1362,6 +1551,9 @@ export function SecureClassroomModule() {
     stopAllMedia();
     setStage("ended");
   }, [
+    isPtmRoom,
+    matchedPtm,
+    completePtmMeeting,
     sessionId,
     room.roomCode,
     room.studentId,
@@ -1403,10 +1595,25 @@ export function SecureClassroomModule() {
             Private Classroom Security Barrier
           </h1>
           <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-            Live classrooms ({room.roomCode}) allow only the assigned{" "}
-            <strong>Tutor</strong> and enrolled <strong>Student</strong> inside
-            the encrypted session. You are currently signed in as{" "}
-            <strong>{portal.label}</strong>.
+            {isCounsellorRoom ? (
+              <>
+                Private Counsellor meetings ({room.roomCode}) allow only the{" "}
+                <strong>Tutor</strong> and <strong>Counsellor / Admin</strong>.
+              </>
+            ) : isPtmRoom ? (
+              <>
+                Virtual PTM rooms ({room.roomCode}) allow only the{" "}
+                <strong>Parent</strong>, <strong>Tutor</strong>, and{" "}
+                <strong>Counsellor / Admin</strong>.
+              </>
+            ) : (
+              <>
+                Live classrooms ({room.roomCode}) allow only the assigned{" "}
+                <strong>Tutor</strong> and enrolled <strong>Student</strong>{" "}
+                inside the encrypted session.
+              </>
+            )}{" "}
+            You are currently signed in as <strong>{portal.label}</strong>.
           </p>
           <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:justify-center">
             <Link
@@ -1574,9 +1781,9 @@ export function SecureClassroomModule() {
         </div>
       )}
 
-      {/* Unified Live Classroom Grid — identical for ALL students & ALL teachers (1-on-1 & Batch) */}
+      {/* Unified Live Classroom Grid (Whiteboard) OR Video Meeting Grid (PTM / Counsellor) */}
       <div className="mx-auto flex w-full max-w-[1600px] min-h-0 flex-1 flex-col gap-3 p-2.5 sm:p-3 lg:flex-row">
-        {/* Main Stage (Whiteboard OR Shared Screen) */}
+        {/* Main Stage (Video Conference for PTM/Counsellor, Whiteboard for Classes, OR Shared Screen) */}
         <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2.5">
           {isScreenSharingActive && (
             <ScreenShareSwitcher
@@ -1619,51 +1826,202 @@ export function SecureClassroomModule() {
             />
           )}
 
-          {/* Huge Full-Height Whiteboard (Left-side hover page thumbnails inside) */}
-          <div
-            className={cn(
-              "min-h-[380px] min-w-0 flex-1 lg:min-h-0",
-              isScreenSharingActive && stageFocus === "screen" && "hidden"
-            )}
-          >
-            <ClassroomWhiteboard
-              pages={roomState.pages}
-              strokes={displayedPage?.strokes ?? []}
-              pageIndex={displayedPageIndex}
-              pageCount={roomState.pages.length}
-              tutorActivePageIndex={activeTutorPageIndex}
-              canDraw={isHost && !viewingArchive}
-              authorRole={isHost ? "tutor" : "student"}
-              onAddStroke={handleAddStroke}
-              onUndoLastStroke={handleUndoStroke}
-              onRedoStroke={handleRedoStroke}
-              canRedo={
-                Boolean(displayedPage) &&
-                (redoStacksRef.current.get(displayedPage.id)?.length ?? 0) > 0 &&
-                redoVersion >= 0
-              }
-              onClearBoard={handleClearBoard}
-              onPrevPage={() => handleSwitchPage(displayedPageIndex - 1)}
-              onNextPage={() => handleSwitchPage(displayedPageIndex + 1)}
-              onSelectPage={handleSwitchPage}
-              onAddPage={isHost ? handleAddPage : undefined}
-              onDeletePage={isHost ? handleDeletePage : undefined}
-              deletedPagesCount={isHost ? deletedPages.length : 0}
-              lastDeletedPageLabel={
-                isHost && showRestoreBanner ? deletedPages[0]?.label ?? null : null
-              }
-              onRestoreDeletedPage={isHost ? handleRestoreDeletedPage : undefined}
-              onDismissRestoreBanner={() => setShowRestoreBanner(false)}
-              onFollowTutorPage={
-                !isHost ? () => setStudentViewPageIndex(null) : undefined
-              }
-              onCanvasReady={handleCanvasReady}
-              canvasHeightClass="min-h-[280px] lg:min-h-0"
-            />
-          </div>
+          {isMeetingRoom ? (
+            <div
+              className={cn(
+                "flex min-h-[380px] flex-1 flex-col justify-center gap-4 rounded-2xl border border-slate-200 bg-slate-950 p-4 shadow-sm lg:min-h-0 lg:p-6",
+                isScreenSharingActive && stageFocus === "screen" && "hidden"
+              )}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
+                <div>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-500/20 px-2.5 py-1 text-[11px] font-bold text-indigo-200">
+                    {isPtmRoom
+                      ? "Virtual PTM · 3-Way Video Meeting"
+                      : "Private Counsellor Call · Video Meeting"}
+                  </span>
+                  <p className="mt-1 text-[11px] text-slate-400">
+                    {isPtmRoom
+                      ? isPtmApproved
+                        ? "Counsellor approved · All 3 cameras active (Counsellor, Parent & Teacher)"
+                        : "Waiting for Counsellor approval · Cameras stay OFF until approved"
+                      : "Private call between Tutor and Academic Counsellor."}
+                  </p>
+                </div>
+
+                {isPtmRoom && !isPtmApproved && matchedPtm && activeRole === "admin" && (
+                  <button
+                    type="button"
+                    onClick={() => confirmPtmRequest(matchedPtm.id)}
+                    className="rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white shadow-sm hover:bg-emerald-700"
+                  >
+                    Approve &amp; Activate All 3 Cameras
+                  </button>
+                )}
+              </div>
+
+              {isPtmRoom && !isPtmApproved && (
+                <div className="rounded-xl border border-amber-400/40 bg-amber-500/15 px-3.5 py-2 text-xs font-semibold text-amber-200">
+                  Cameras &amp; mics are locked until the Counsellor approves{" "}
+                  <strong>{matchedPtm?.id ?? room.roomCode}</strong>.
+                </div>
+              )}
+
+              <div
+                className={cn(
+                  "grid flex-1 grid-cols-1 items-center gap-4",
+                  isPtmRoom ? "sm:grid-cols-2 xl:grid-cols-3" : "sm:grid-cols-2"
+                )}
+              >
+                {/* 1. Counsellor Cam Card */}
+                <VideoTile
+                  className="aspect-video w-full"
+                  stream={
+                    myParticipantRole === "counsellor" && isPtmApproved
+                      ? media.videoStream
+                      : null
+                  }
+                  name={roomState.counsellorName ?? counsellorDisplayName}
+                  roleLabel="Academic Counsellor"
+                  initials={getInitials(
+                    roomState.counsellorName ?? counsellorDisplayName
+                  )}
+                  micOn={
+                    isPtmApproved
+                      ? myParticipantRole === "counsellor"
+                        ? media.micEnabled
+                        : Boolean(roomState.counsellorMicOn)
+                      : false
+                  }
+                  camOn={
+                    isPtmApproved
+                      ? myParticipantRole === "counsellor"
+                        ? media.camEnabled
+                        : Boolean(roomState.counsellorCamOn)
+                      : false
+                  }
+                  present={
+                    myParticipantRole === "counsellor" ||
+                    Boolean(roomState.counsellorPresent)
+                  }
+                  isSelf={myParticipantRole === "counsellor"}
+                />
+
+                {/* 2. Parent Cam Card (PTM only) */}
+                {isPtmRoom && (
+                  <VideoTile
+                    className="aspect-video w-full"
+                    stream={
+                      myParticipantRole === "parent" && isPtmApproved
+                        ? media.videoStream
+                        : null
+                    }
+                    name={roomState.parentName ?? parentDisplayName}
+                    roleLabel="Parent / Guardian"
+                    initials={getInitials(
+                      roomState.parentName ?? parentDisplayName
+                    )}
+                    micOn={
+                      isPtmApproved
+                        ? myParticipantRole === "parent"
+                          ? media.micEnabled
+                          : Boolean(roomState.parentMicOn)
+                        : false
+                    }
+                    camOn={
+                      isPtmApproved
+                        ? myParticipantRole === "parent"
+                          ? media.camEnabled
+                          : Boolean(roomState.parentCamOn)
+                        : false
+                    }
+                    present={
+                      myParticipantRole === "parent" ||
+                      Boolean(roomState.parentPresent)
+                    }
+                    isSelf={myParticipantRole === "parent"}
+                  />
+                )}
+
+                {/* 3. Teacher / Host Tutor Cam Card */}
+                <VideoTile
+                  className="aspect-video w-full"
+                  stream={
+                    myParticipantRole === "tutor" && isPtmApproved
+                      ? media.videoStream
+                      : null
+                  }
+                  name={roomState.tutorName}
+                  roleLabel="Teacher / Tutor"
+                  initials={tutorInitials}
+                  micOn={
+                    isPtmApproved
+                      ? myParticipantRole === "tutor"
+                        ? media.micEnabled
+                        : roomState.tutorMicOn
+                      : false
+                  }
+                  camOn={
+                    isPtmApproved
+                      ? myParticipantRole === "tutor"
+                        ? media.camEnabled
+                        : roomState.tutorCamOn
+                      : false
+                  }
+                  present={
+                    myParticipantRole === "tutor" || roomState.tutorPresent
+                  }
+                  isSelf={myParticipantRole === "tutor"}
+                />
+              </div>
+            </div>
+          ) : (
+            /* Huge Full-Height Whiteboard (Left-side hover page thumbnails inside) */
+            <div
+              className={cn(
+                "min-h-[380px] min-w-0 flex-1 lg:min-h-0",
+                isScreenSharingActive && stageFocus === "screen" && "hidden"
+              )}
+            >
+              <ClassroomWhiteboard
+                pages={roomState.pages}
+                strokes={displayedPage?.strokes ?? []}
+                pageIndex={displayedPageIndex}
+                pageCount={roomState.pages.length}
+                tutorActivePageIndex={activeTutorPageIndex}
+                canDraw={isHost && !viewingArchive}
+                authorRole={isHost ? "tutor" : "student"}
+                onAddStroke={handleAddStroke}
+                onUndoLastStroke={handleUndoStroke}
+                onRedoStroke={handleRedoStroke}
+                canRedo={
+                  Boolean(displayedPage) &&
+                  (redoStacksRef.current.get(displayedPage.id)?.length ?? 0) > 0 &&
+                  redoVersion >= 0
+                }
+                onClearBoard={handleClearBoard}
+                onPrevPage={() => handleSwitchPage(displayedPageIndex - 1)}
+                onNextPage={() => handleSwitchPage(displayedPageIndex + 1)}
+                onSelectPage={handleSwitchPage}
+                onAddPage={isHost ? handleAddPage : undefined}
+                onDeletePage={isHost ? handleDeletePage : undefined}
+                deletedPagesCount={isHost ? deletedPages.length : 0}
+                lastDeletedPageLabel={
+                  isHost && showRestoreBanner ? deletedPages[0]?.label ?? null : null
+                }
+                onRestoreDeletedPage={isHost ? handleRestoreDeletedPage : undefined}
+                onDismissRestoreBanner={() => setShowRestoreBanner(false)}
+                onFollowTutorPage={
+                  !isHost ? () => setStudentViewPageIndex(null) : undefined
+                }
+                onCanvasReady={handleCanvasReady}
+                canvasHeightClass="min-h-[280px] lg:min-h-0"
+              />
+            </div>
+          )}
         </div>
 
-        {/* Right Side Rail: [Student Timer + Leave] -> Live Cam Cards -> Chatroom */}
+        {/* Right Side Rail: [Non-host Timer + Leave] -> (Live Cam Cards for Classes) -> Chatroom */}
         <aside className="flex shrink-0 flex-col gap-2.5 lg:h-full lg:w-[252px] xl:w-[276px]">
           {!isHost && (
             <div className="flex shrink-0 items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-2.5 py-2 shadow-xs">
@@ -1671,7 +2029,7 @@ export function SecureClassroomModule() {
               <button
                 type="button"
                 onClick={() => void handleLeaveClassroom()}
-                aria-label="Leave live classroom"
+                aria-label="Leave live meeting"
                 className="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#F05232] px-3.5 py-2 text-sm font-bold text-white transition-colors hover:bg-rose-700"
               >
                 <PhoneOff className="h-4 w-4" />
@@ -1680,44 +2038,62 @@ export function SecureClassroomModule() {
             </div>
           )}
 
-          <div
-            ref={videoRowRef}
-            className="grid shrink-0 grid-cols-2 gap-2 lg:grid-cols-1"
-          >
-            <VideoTile
-              compact
-              className="aspect-video w-full"
-              stream={isHost ? media.videoStream : null}
-              name={roomState.tutorName}
-              roleLabel="Host Tutor"
-              initials={tutorInitials}
-              micOn={isHost ? media.micEnabled : roomState.tutorMicOn}
-              camOn={isHost ? media.camEnabled : roomState.tutorCamOn}
-              present={isHost || roomState.tutorPresent}
-              isSelf={isHost}
-            />
+          {!isMeetingRoom && (
+            <div
+              ref={videoRowRef}
+              className="grid shrink-0 grid-cols-2 gap-2 lg:grid-cols-1"
+            >
+              <VideoTile
+                compact
+                className="aspect-video w-full"
+                stream={isHost ? media.videoStream : null}
+                name={roomState.tutorName}
+                roleLabel="Host Tutor"
+                initials={tutorInitials}
+                micOn={isHost ? media.micEnabled : roomState.tutorMicOn}
+                camOn={isHost ? media.camEnabled : roomState.tutorCamOn}
+                present={isHost || roomState.tutorPresent}
+                isSelf={isHost}
+              />
 
-            <VideoTile
-              compact
-              className="aspect-video w-full"
-              stream={!isHost ? media.videoStream : null}
-              name={roomState.studentName}
-              roleLabel="Verified Student"
-              initials={studentInitials}
-              micOn={!isHost ? media.micEnabled : roomState.studentMicOn}
-              camOn={!isHost ? media.camEnabled : roomState.studentCamOn}
-              present={!isHost || roomState.studentPresent}
-              handRaised={roomState.handRaised}
-              mutedByHost={roomState.studentMicMutedByHost}
-              isSelf={!isHost}
-            />
-          </div>
+              <VideoTile
+                compact
+                className="aspect-video w-full"
+                stream={!isHost ? media.videoStream : null}
+                name={roomState.studentName}
+                roleLabel="Verified Student"
+                initials={studentInitials}
+                micOn={!isHost ? media.micEnabled : roomState.studentMicOn}
+                camOn={!isHost ? media.camEnabled : roomState.studentCamOn}
+                present={!isHost || roomState.studentPresent}
+                handRaised={roomState.handRaised}
+                mutedByHost={roomState.studentMicMutedByHost}
+                isSelf={!isHost}
+              />
+            </div>
+          )}
 
           <ClassroomChatCard
             messages={roomState.messages}
             isHost={isHost}
-            tutorPresent={roomState.tutorPresent}
-            studentPresent={roomState.studentPresent}
+            selfRole={myParticipantRole}
+            title={
+              isPtmRoom
+                ? "PTM Meeting Chat"
+                : isCounsellorRoom
+                  ? "Counsellor Chat"
+                  : "Room Chat"
+            }
+            tutorPresent={
+              roomState.tutorPresent || Boolean(roomState.counsellorPresent)
+            }
+            studentPresent={
+              isPtmRoom
+                ? Boolean(roomState.parentPresent)
+                : isCounsellorRoom
+                  ? Boolean(roomState.counsellorPresent)
+                  : roomState.studentPresent
+            }
             chatInput={chatInput}
             onChangeChatInput={setChatInput}
             onSendChat={handleSendChat}

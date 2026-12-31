@@ -226,7 +226,7 @@ export function RolePortalLayout({
               )}
             </div>
 
-            <NotificationPopover />
+            <NotificationPopover portalRole={portalRole} />
 
             {/* Profile Dropdown */}
             <div ref={profileRef} className="relative">

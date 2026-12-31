@@ -1,112 +1,144 @@
 import React from "react";
-import { MessageSquarePlus } from "lucide-react";
+import Link from "next/link";
+import { Clock, MessageSquarePlus, Star, Video } from "lucide-react";
 import { PtmRecord } from "@/types";
 import { DensityMode } from "@/components/providers/PlatformProvider";
-import { StatusBadge } from "@/components/ui/StatusBadge";
 import { TimezoneValue } from "@/components/ui/TimezoneValue";
+import { getPtmMeetingUrl, getPtmStage } from "@/lib/ptm-stage";
+import { PtmStepTracker } from "@/modules/ptm/PtmStepTracker";
 import { cn, formatShortDate } from "@/lib/utils";
 
 interface PtmTableProps {
   rows: PtmRecord[];
   density: DensityMode;
-  forceMobileTable: boolean;
   onOpenFeedback: (row: PtmRecord) => void;
 }
 
 export const PtmTable = React.memo(function PtmTable({
   rows,
   density,
-  forceMobileTable,
   onOpenFeedback,
 }: PtmTableProps) {
   const rowPad = density === "compact" ? "py-2.5" : "py-3.5";
 
   return (
-    <div
-      className={cn(
-        forceMobileTable ? "block" : "hidden md:block",
-        "overflow-x-auto thin-scrollbar"
-      )}
-    >
-      <table className="w-full min-w-[1560px] text-left text-xs">
-        <thead className="border-b border-slate-200 bg-slate-50/80 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+    <div className="hidden overflow-x-auto thin-scrollbar md:block">
+      <table className="w-full text-left text-xs">
+        <thead className="border-b border-slate-200 bg-slate-50/80 text-[10.5px] font-bold uppercase tracking-wider text-slate-500">
           <tr>
-            <th className="px-3.5 py-3">PTM ID</th>
-            <th className="px-3.5 py-3">Student Name</th>
-            <th className="px-3.5 py-3">Student ID</th>
-            <th className="px-3.5 py-3">Parent Name</th>
-            <th className="px-3.5 py-3">Grade</th>
-            <th className="px-3.5 py-3">Subject</th>
-            <th className="px-3.5 py-3">Counsellor</th>
-            <th className="px-3.5 py-3">Requested By</th>
-            <th className="px-3.5 py-3">Request Date</th>
-            <th className="px-3.5 py-3">Meeting Slot</th>
-            <th className="px-3.5 py-3">Request Status</th>
-            <th className="px-3.5 py-3">Meeting Status</th>
-            <th className="px-3.5 py-3">Feedback Status</th>
-            <th className="px-3.5 py-3 text-right">Teacher Feedback</th>
+            <th className="px-4 py-3">Student &amp; Parent</th>
+            <th className="px-4 py-3">Subject &amp; Meeting Slot</th>
+            <th className="px-4 py-3">Source</th>
+            <th className="px-4 py-3">Progress (3 Steps)</th>
+            <th className="px-4 py-3">Agenda / Rating</th>
+            <th className="px-4 py-3 text-right">Next Action</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
-          {rows.map((row) => (
-            <tr
-              key={row.id}
-              onClick={() => onOpenFeedback(row)}
-              className="deferred-row cursor-pointer transition-colors hover:bg-blue-50/35"
-            >
-              <td className={cn("px-3.5 font-bold text-slate-700 tabular-nums", rowPad)}>
-                {row.id}
-              </td>
-              <td className={cn("px-3.5 font-semibold text-slate-900", rowPad)}>
-                {row.studentName}
-              </td>
-              <td className={cn("px-3.5 text-slate-600 tabular-nums", rowPad)}>
-                {row.studentId}
-              </td>
-              <td className={cn("px-3.5 text-slate-700", rowPad)}>{row.parentName}</td>
-              <td className={cn("px-3.5 text-slate-600", rowPad)}>{row.grade}</td>
-              <td className={cn("px-3.5 font-medium text-slate-800", rowPad)}>
-                {row.subject}
-              </td>
-              <td className={cn("px-3.5 text-slate-600", rowPad)}>{row.counsellor}</td>
-              <td className={cn("px-3.5 font-medium text-slate-700", rowPad)}>
-                {row.requestedBy}
-              </td>
-              <td className={cn("px-3.5 text-slate-600 tabular-nums", rowPad)}>
-                {formatShortDate(row.requestDate)}
-              </td>
-              <td className={cn("px-3.5", rowPad)}>
-                <TimezoneValue
-                  dateISO={row.meetingDate}
-                  timeIST={row.meetingTimeIST}
-                  studentTimezone={row.studentTimezone}
-                  className="text-[11px]"
-                />
-              </td>
-              <td className={cn("px-3.5", rowPad)}>
-                <StatusBadge label={row.requestStatus} className="text-[10px]" />
-              </td>
-              <td className={cn("px-3.5", rowPad)}>
-                <StatusBadge label={row.meetingStatus} className="text-[10px]" />
-              </td>
-              <td className={cn("px-3.5", rowPad)}>
-                <StatusBadge label={row.feedbackStatus} className="text-[10px]" />
-              </td>
-              <td className={cn("px-3.5 text-right", rowPad)}>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onOpenFeedback(row);
-                  }}
-                  className="inline-flex items-center gap-1 rounded-lg bg-blue-50 px-2.5 py-1 text-[11px] font-bold text-[#0EA5E9] hover:bg-blue-100"
-                >
-                  <MessageSquarePlus className="h-3.5 w-3.5" />
-                  {row.feedbackStatus === "Submitted" ? "View / Edit" : "Add Feedback"}
-                </button>
-              </td>
-            </tr>
-          ))}
+          {rows.map((row) => {
+            const stage = getPtmStage(row);
+            return (
+              <tr
+                key={row.id}
+                onClick={() => onOpenFeedback(row)}
+                className="cursor-pointer transition-colors hover:bg-indigo-50/35"
+              >
+                <td className={cn("px-4", rowPad)}>
+                  <p className="font-bold text-slate-900">
+                    {row.studentName}{" "}
+                    <span className="font-medium text-slate-400">
+                      ({row.grade})
+                    </span>
+                  </p>
+                  <p className="text-[11px] text-slate-500">
+                    Parent: {row.parentName} ·{" "}
+                    <span className="tabular-nums">{row.id}</span>
+                  </p>
+                </td>
+
+                <td className={cn("px-4", rowPad)}>
+                  <p className="font-semibold text-slate-800">{row.subject}</p>
+                  <TimezoneValue
+                    dateISO={row.meetingDate}
+                    timeIST={row.meetingTimeIST}
+                    studentTimezone={row.studentTimezone}
+                    className="mt-0.5 text-[11px]"
+                  />
+                </td>
+
+                <td className={cn("px-4", rowPad)}>
+                  <span
+                    className={cn(
+                      "inline-flex rounded-full px-2 py-0.5 text-[10.5px] font-bold",
+                      row.requestedBy === "Parent"
+                        ? "bg-emerald-50 text-emerald-700"
+                        : "bg-indigo-50 text-[#4338CA]"
+                    )}
+                  >
+                    {row.requestedBy}
+                  </span>
+                  <p className="mt-0.5 text-[10.5px] text-slate-400 tabular-nums">
+                    {formatShortDate(row.requestDate)}
+                  </p>
+                </td>
+
+                <td className={cn("px-4", rowPad)}>
+                  <PtmStepTracker record={row} compact />
+                </td>
+
+                <td className={cn("px-4 max-w-[220px]", rowPad)}>
+                  <p className="line-clamp-2 text-[11px] text-slate-600">
+                    {row.performanceNote}
+                  </p>
+                  {row.rating !== null && (
+                    <span className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-amber-600 tabular-nums">
+                      <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+                      {row.rating}/5
+                    </span>
+                  )}
+                </td>
+
+                <td className={cn("px-4 text-right", rowPad)}>
+                  <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
+                    {stage.step === 1 && (
+                      <span className="inline-flex items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[10.5px] font-bold text-amber-800">
+                        <Clock className="h-3 w-3" />
+                        Awaiting Counsellor
+                      </span>
+                    )}
+
+                    {stage.step === 2 && (
+                      <Link
+                        href={getPtmMeetingUrl(row)}
+                        onClick={(e) => e.stopPropagation()}
+                        className="inline-flex items-center gap-1 rounded-lg bg-[#0EA5E9] px-2.5 py-1.5 text-[11px] font-bold text-white shadow-2xs hover:bg-sky-600"
+                      >
+                        <Video className="h-3.5 w-3.5" />
+                        Join PTM
+                      </Link>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onOpenFeedback(row);
+                      }}
+                      className={cn(
+                        "inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition-colors",
+                        stage.step === 2
+                          ? "bg-[#4F46E5] text-white hover:bg-[#4338CA]"
+                          : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                      )}
+                    >
+                      <MessageSquarePlus className="h-3.5 w-3.5" />
+                      {stage.step === 3 ? "View Report" : "Add Feedback"}
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>

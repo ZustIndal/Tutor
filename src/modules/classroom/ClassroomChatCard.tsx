@@ -8,6 +8,8 @@ import { cn } from "@/lib/utils";
 interface ClassroomChatCardProps {
   messages: ClassroomChatMessage[];
   isHost: boolean;
+  selfRole?: "tutor" | "student" | "parent" | "counsellor";
+  title?: string;
   tutorPresent: boolean;
   studentPresent: boolean;
   chatInput: string;
@@ -16,9 +18,33 @@ interface ClassroomChatCardProps {
   className?: string;
 }
 
+const ROLE_TAG: Record<
+  Exclude<ClassroomChatMessage["senderRole"], "system">,
+  { label: string; badgeClass: string }
+> = {
+  counsellor: {
+    label: "Counsellor",
+    badgeClass: "bg-amber-100 text-amber-800",
+  },
+  parent: {
+    label: "Parent",
+    badgeClass: "bg-emerald-100 text-emerald-800",
+  },
+  tutor: {
+    label: "Tutor",
+    badgeClass: "bg-indigo-100 text-[#4338CA]",
+  },
+  student: {
+    label: "Student",
+    badgeClass: "bg-sky-100 text-[#0284C7]",
+  },
+};
+
 export const ClassroomChatCard = React.memo(function ClassroomChatCard({
   messages,
   isHost,
+  selfRole,
+  title = "Room Chat",
   tutorPresent,
   studentPresent,
   chatInput,
@@ -27,6 +53,7 @@ export const ClassroomChatCard = React.memo(function ClassroomChatCard({
   className,
 }: ClassroomChatCardProps) {
   const endRef = useRef<HTMLDivElement>(null);
+  const myRole = selfRole ?? (isHost ? "tutor" : "student");
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -34,7 +61,7 @@ export const ClassroomChatCard = React.memo(function ClassroomChatCard({
 
   return (
     <section
-      aria-label="Classroom live chat"
+      aria-label={title}
       className={cn(
         "flex min-h-[240px] flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs lg:min-h-0",
         className
@@ -46,7 +73,7 @@ export const ClassroomChatCard = React.memo(function ClassroomChatCard({
             aria-hidden="true"
             className="h-3.5 w-3.5 text-[#4F46E5]"
           />
-          Room Chat
+          {title}
         </span>
         <span className="inline-flex items-center gap-1 text-[10px] font-bold text-slate-500 tabular-nums">
           <span
@@ -60,25 +87,50 @@ export const ClassroomChatCard = React.memo(function ClassroomChatCard({
       </div>
 
       <div className="flex-1 space-y-2 overflow-y-auto p-2.5 thin-scrollbar">
-        {messages.map((msg) => (
-          <div
-            key={msg.id}
-            className={cn(
-              "rounded-xl px-2.5 py-1.5 text-xs",
-              msg.senderRole === "system"
-                ? "border border-emerald-200 bg-emerald-50/70 text-emerald-900"
-                : msg.senderRole === (isHost ? "tutor" : "student")
-                  ? "ml-4 bg-[#4F46E5] text-white"
-                  : "mr-4 border border-slate-200 bg-slate-50 text-slate-800"
-            )}
-          >
-            <div className="flex items-center justify-between gap-2 text-[10px] opacity-80">
-              <span className="truncate font-bold">{msg.senderName}</span>
-              <span className="shrink-0 tabular-nums">{msg.timeLabel}</span>
+        {messages.map((msg) => {
+          const isMine = msg.senderRole === myRole;
+          const tag = msg.senderRole !== "system" ? ROLE_TAG[msg.senderRole] : null;
+          return (
+            <div
+              key={msg.id}
+              className={cn(
+                "rounded-xl px-2.5 py-1.5 text-xs",
+                msg.senderRole === "system"
+                  ? "border border-emerald-200 bg-emerald-50/70 text-emerald-900"
+                  : isMine
+                    ? "ml-4 bg-[#4F46E5] text-white"
+                    : "mr-4 border border-slate-200 bg-slate-50 text-slate-800"
+              )}
+            >
+              <div className="flex items-center justify-between gap-1.5 text-[10px]">
+                <div className="flex min-w-0 items-center gap-1">
+                  <span
+                    className={cn(
+                      "truncate font-bold",
+                      isMine ? "text-indigo-100" : "text-slate-700"
+                    )}
+                  >
+                    {msg.senderName}
+                  </span>
+                  {tag && !isMine && (
+                    <span
+                      className={cn(
+                        "shrink-0 rounded px-1 py-0.2 text-[9px] font-extrabold",
+                        tag.badgeClass
+                      )}
+                    >
+                      {tag.label}
+                    </span>
+                  )}
+                </div>
+                <span className="shrink-0 opacity-75 tabular-nums">
+                  {msg.timeLabel}
+                </span>
+              </div>
+              <p className="mt-0.5 leading-snug break-words">{msg.text}</p>
             </div>
-            <p className="mt-0.5 leading-snug break-words">{msg.text}</p>
-          </div>
-        ))}
+          );
+        })}
         <div ref={endRef} />
       </div>
 

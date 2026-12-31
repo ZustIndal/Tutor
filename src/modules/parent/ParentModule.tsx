@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   Award,
   CalendarCheck2,
@@ -13,6 +15,7 @@ import {
   Sparkles,
   Star,
   UserCheck,
+  Video,
 } from "lucide-react";
 import { usePlatformData } from "@/components/providers/PlatformProvider";
 import { RolePortalLayout } from "@/components/shell/RolePortalLayout";
@@ -21,6 +24,13 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { TimezoneValue } from "@/components/ui/TimezoneValue";
 import { RequestPtmModal } from "@/modules/parent/RequestPtmModal";
 import { RequestDemoModal } from "@/modules/parent/RequestDemoModal";
+import { PtmStepTracker } from "@/modules/ptm/PtmStepTracker";
+import { getPtmMeetingUrl, getPtmStage } from "@/lib/ptm-stage";
+import { AttendanceRecordsView } from "@/modules/attendance/AttendanceRecordsView";
+import {
+  buildUnifiedAttendanceRecords,
+  computeAttendanceSummary,
+} from "@/lib/attendance";
 import {
   DailySessionResource,
   listDailySessionResources,
@@ -43,12 +53,23 @@ export const ParentModule = React.memo(function ParentModule() {
     requestParentDemo,
   } = usePlatformData();
 
+  const searchParams = useSearchParams();
   const [activeTab, setActiveTab] = useState<ParentTab>("overview");
   const [attendanceFilter, setAttendanceFilter] =
     useState<AttendanceFilter>("All");
   const [ptmModalOpen, setPtmModalOpen] = useState(false);
   const [demoModalOpen, setDemoModalOpen] = useState(false);
   const [liveArchives, setLiveArchives] = useState<DailySessionResource[]>([]);
+
+  useEffect(() => {
+    const tabParam = searchParams.get("tab") as ParentTab | null;
+    if (
+      tabParam &&
+      ["overview", "attendance", "homework", "ptm", "demos"].includes(tabParam)
+    ) {
+      setActiveTab(tabParam);
+    }
+  }, [searchParams]);
 
   useEffect(() => {
     const sync = () => setLiveArchives(listDailySessionResources());
@@ -68,6 +89,16 @@ export const ParentModule = React.memo(function ParentModule() {
   const childName = parentAccount?.linkedStudentName ?? "Aarav Sharma";
   const childGrade = parentAccount?.grade ?? "Grade 11";
   const parentTimezone = parentAccount?.timezone ?? "EST";
+
+  const linkedStudentAccount = useMemo(
+    () =>
+      accounts.find(
+        (a) =>
+          a.role === "student" &&
+          a.name.toLowerCase() === childName.toLowerCase()
+      ),
+    [accounts, childName]
+  );
 
   // Strictly scoped to this parent's linked child so no other student's records leak
   const childPtms = useMemo(
@@ -106,55 +137,18 @@ export const ParentModule = React.memo(function ParentModule() {
     [lectures, childName]
   );
 
-  // Unified attendance records: manual (/lectures) + auto-logged live sessions (/classroom)
-  const attendanceRecords = useMemo(() => {
-    const manual = childLectures.flatMap((lec) =>
-      lec.slots
-        .filter((s) => Boolean(s.attendance))
-        .map((slot) => ({
-          id: `LEC-${slot.id}`,
-          date: slot.date,
-          timeIST: slot.timeIST,
-          subject: lec.subject,
-          title: lec.courseName,
-          tutorName: lec.respondedBy,
-          status: (slot.attendance ?? "Present") as
-            | "Present"
-            | "Absent"
-            | "Late",
-          source: "Lecture Log" as const,
-          note: slot.sessionSummary ?? slot.topic ?? "",
-        }))
-    );
-
-    const live = liveArchives
-      .filter((r) => r.studentName.toLowerCase() === childName.toLowerCase())
-      .map((rec) => ({
-        id: `LIVE-${rec.id}`,
-        date: rec.sessionDate,
-        timeIST: rec.sessionTimeIST,
-        subject: rec.subject,
-        title: rec.topic,
-        tutorName: rec.tutorName,
-        status: (rec.studentAttendance ?? "Present") as
-          | "Present"
-          | "Absent"
-          | "Late",
-        source: "Live Classroom" as const,
-        note: `${rec.pageCount} whiteboard page${
-          rec.pageCount === 1 ? "" : "s"
-        } · ${rec.strokeCount} strokes`,
-      }));
-
-    return [...live, ...manual].sort((a, b) =>
-      `${b.date} ${b.timeIST}`.localeCompare(`${a.date} ${a.timeIST}`)
-    );
-  }, [childLectures, liveArchives, childName]);
-
-  const filteredAttendance = useMemo(() => {
-    if (attendanceFilter === "All") return attendanceRecords;
-    return attendanceRecords.filter((r) => r.status === attendanceFilter);
-  }, [attendanceRecords, attendanceFilter]);
+  // Unified & deduplicated attendance records strictly scoped to linked child
+  const attendanceRecords = useMemo(
+    () =>
+      buildUnifiedAttendanceRecords({
+        role: "parent",
+        lectures,
+        liveArchives,
+        accounts,
+        studentName: childName,
+      }),
+    [lectures, liveArchives, accounts, childName]
+  );
 
   const summary = useMemo(() => {
     const completedPtms = childPtms.filter(
@@ -167,29 +161,15 @@ export const ParentModule = React.memo(function ParentModule() {
     const submittedHw = childHomework.filter(
       (h) => h.status === "Submitted" || h.status === "Graded"
     ).length;
-    const presentCount = attendanceRecords.filter(
-      (r) => r.status === "Present"
-    ).length;
-    const lateCount = attendanceRecords.filter(
-      (r) => r.status === "Late"
-    ).length;
-    const absentCount = attendanceRecords.filter(
-      (r) => r.status === "Absent"
-    ).length;
-    const attendanceRate =
-      attendanceRecords.length > 0
-        ? Math.round(
-            ((presentCount + lateCount) / attendanceRecords.length) * 100
-          )
-        : null;
+    const att = computeAttendanceSummary(attendanceRecords);
     return {
       completedPtms,
       activeSlots,
       submittedHw,
-      presentCount,
-      lateCount,
-      absentCount,
-      attendanceRate,
+      presentCount: att.present,
+      lateCount: att.late,
+      absentCount: att.absent,
+      attendanceRate: att.ratePercent,
     };
   }, [childPtms, childLectures, childHomework, attendanceRecords]);
 
@@ -551,18 +531,26 @@ export const ParentModule = React.memo(function ParentModule() {
                   No PTM scheduled yet.
                 </p>
               ) : (
-                <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-3.5 text-xs">
+                <div className="space-y-2.5 rounded-xl border border-emerald-200 bg-emerald-50/40 p-3.5 text-xs">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-extrabold text-slate-900">
                       {childPtms[0].subject}
                     </span>
-                    <StatusBadge label={childPtms[0].feedbackStatus} />
+                    <span
+                      className={cn(
+                        "rounded-full border px-2 py-0.5 text-[10.5px] font-bold",
+                        getPtmStage(childPtms[0]).badgeClass
+                      )}
+                    >
+                      {getPtmStage(childPtms[0]).label}
+                    </span>
                   </div>
-                  <p className="mt-1 text-[11px] text-slate-600">
+                  <PtmStepTracker record={childPtms[0]} compact />
+                  <p className="text-[11px] text-slate-600">
                     Counsellor: {childPtms[0].counsellor} ·{" "}
                     {childPtms[0].meetingDate}
                   </p>
-                  <p className="mt-2 text-slate-700">
+                  <p className="text-slate-700">
                     {childPtms[0].feedback?.strengths ??
                       childPtms[0].performanceNote}
                   </p>
@@ -573,63 +561,7 @@ export const ParentModule = React.memo(function ParentModule() {
         )}
 
         {activeTab === "attendance" && (
-          <section className="space-y-4 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
-            <div className="flex flex-col gap-3 border-b border-slate-100 pb-3 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <h2 className="text-base font-extrabold text-slate-900">
-                  Attendance Records ({filteredAttendance.length})
-                </h2>
-                <p className="text-xs text-slate-500">
-                  Synced automatically from Tutor lectures &amp; completed live
-                  classrooms for <strong>{childName}</strong>.
-                </p>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="flex items-center gap-1">
-                  {(["All", "Present", "Late", "Absent"] as const).map(
-                    (status) => (
-                      <button
-                        key={status}
-                        type="button"
-                        onClick={() => setAttendanceFilter(status)}
-                        className={cn(
-                          "rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors",
-                          attendanceFilter === status
-                            ? "bg-[#4F46E5] text-white"
-                            : "border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
-                        )}
-                      >
-                        {status}
-                      </button>
-                    )
-                  )}
-                </div>
-
-                {attendanceRecords.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={handleExportAttendanceCsv}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
-                  >
-                    <Download className="h-3.5 w-3.5 text-[#0EA5E9]" />
-                    Export CSV
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {filteredAttendance.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-slate-200 bg-slate-50/70 px-4 py-8 text-center text-xs text-slate-500">
-                No {attendanceFilter === "All" ? "" : `${attendanceFilter} `}
-                attendance records found for <strong>{childName}</strong>.
-              </p>
-            ) : (
-              <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
-                {filteredAttendance.map(renderAttendanceRow)}
-              </div>
-            )}
-          </section>
+          <AttendanceRecordsView role="parent" studentName={childName} />
         )}
 
         {activeTab === "homework" && (
@@ -694,7 +626,8 @@ export const ParentModule = React.memo(function ParentModule() {
                   Parent-Teacher Meetings ({childPtms.length})
                 </h2>
                 <p className="text-xs text-slate-500">
-                  View scheduled reviews and tutor progress feedback.
+                  Simple 3-step flow: <strong>1. Requested</strong> →{" "}
+                  <strong>2. Confirmed</strong> → <strong>3. Completed</strong>
                 </p>
               </div>
               <button
@@ -715,24 +648,25 @@ export const ParentModule = React.memo(function ParentModule() {
                 {childPtms.map((ptm) => (
                   <article
                     key={ptm.id}
-                    className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-4"
+                    className="space-y-3 rounded-xl border border-slate-200/80 bg-slate-50/70 p-4"
                   >
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
                         <p className="text-xs font-bold text-[#0EA5E9]">
-                          {ptm.subject} · Counsellor {ptm.counsellor}
+                          {ptm.subject} · {ptm.counsellor}
                         </p>
-                        <p className="mt-1 text-sm font-extrabold text-slate-900">
+                        <p className="mt-0.5 text-sm font-extrabold text-slate-900">
                           {ptm.studentName} ({ptm.grade})
                         </p>
                       </div>
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <StatusBadge label={ptm.requestStatus} />
-                        <StatusBadge label={ptm.feedbackStatus} />
-                      </div>
+                      <span className="rounded-lg border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-bold text-slate-500 tabular-nums">
+                        {ptm.id}
+                      </span>
                     </div>
 
-                    <div className="mt-2 text-xs">
+                    <PtmStepTracker record={ptm} />
+
+                    <div className="text-xs">
                       <TimezoneValue
                         dateISO={ptm.meetingDate}
                         timeIST={ptm.meetingTimeIST}
@@ -740,12 +674,34 @@ export const ParentModule = React.memo(function ParentModule() {
                       />
                     </div>
 
-                    <p className="mt-2 text-xs text-slate-600">
+                    <p className="text-xs text-slate-600">
                       {ptm.performanceNote}
                     </p>
 
-                    {ptm.feedback && (
-                      <div className="mt-3 space-y-1.5 rounded-xl border border-emerald-200 bg-white p-3 text-xs">
+                    {getPtmStage(ptm).step === 2 && (
+                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-sky-200 bg-sky-50/70 px-3 py-2 text-xs">
+                        <span className="font-semibold text-sky-900">
+                          Confirmed by Counsellor · Virtual PTM ready
+                        </span>
+                        <Link
+                          href={getPtmMeetingUrl(ptm)}
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-[#4F46E5] px-3 py-1.5 text-[11px] font-bold text-white shadow-2xs hover:bg-[#4338CA]"
+                        >
+                          <Video className="h-3.5 w-3.5" />
+                          Join Virtual PTM
+                        </Link>
+                      </div>
+                    )}
+
+                    {getPtmStage(ptm).step === 1 && (
+                      <p className="text-[11px] font-medium text-amber-800">
+                        Waiting for Counsellor ({ptm.counsellor}) to confirm and
+                        unlock the Virtual PTM room.
+                      </p>
+                    )}
+
+                    {ptm.feedback ? (
+                      <div className="space-y-1.5 rounded-xl border border-emerald-200 bg-white p-3 text-xs">
                         <div className="flex items-center justify-between">
                           <span className="font-extrabold text-emerald-800">
                             Tutor Feedback Report
@@ -769,6 +725,13 @@ export const ParentModule = React.memo(function ParentModule() {
                           {ptm.feedback.actionItems}
                         </p>
                       </div>
+                    ) : (
+                      getPtmStage(ptm).step === 3 && (
+                        <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-[11px] font-semibold text-emerald-800">
+                          Meeting completed · Tutor feedback summary will appear
+                          here shortly.
+                        </div>
+                      )
                     )}
                   </article>
                 ))}
@@ -849,8 +812,10 @@ export const ParentModule = React.memo(function ParentModule() {
         open={ptmModalOpen}
         onClose={() => setPtmModalOpen(false)}
         defaultStudentName={childName}
+        defaultStudentId={linkedStudentAccount?.id}
         defaultParentName={parentName}
         defaultGrade={childGrade}
+        defaultSubject={linkedStudentAccount?.assignedSubject}
         defaultTimezone={parentTimezone}
         onSubmit={requestParentPtm}
       />

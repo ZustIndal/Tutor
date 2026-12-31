@@ -1,9 +1,11 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   BookOpen,
+  CalendarCheck2,
   CalendarClock,
   CheckCircle2,
   ClipboardCheck,
@@ -26,6 +28,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { TimezoneValue } from "@/components/ui/TimezoneValue";
 import { getClassroomSessionUrl } from "@/modules/classroom/classroom-signaling";
+import { AttendanceRecordsView } from "@/modules/attendance/AttendanceRecordsView";
 import { cn } from "@/lib/utils";
 
 const SubmitHomeworkModal = dynamic(
@@ -48,7 +51,13 @@ const StudentNotesTab = dynamic(
   { ssr: false }
 );
 
-type StudentTab = "classes" | "homework" | "resources" | "notes" | "recordings";
+type StudentTab =
+  | "classes"
+  | "attendance"
+  | "homework"
+  | "resources"
+  | "notes"
+  | "recordings";
 
 export const StudentModule = React.memo(function StudentModule() {
   const {
@@ -62,12 +71,30 @@ export const StudentModule = React.memo(function StudentModule() {
   } = usePlatformData();
   const { addToast } = useToasts();
 
+  const searchParams = useSearchParams();
   const [activeTab, setActiveTab] = useState<StudentTab>("classes");
   const [submittingHomework, setSubmittingHomework] =
     useState<HomeworkItem | null>(null);
   const [previewResource, setPreviewResource] = useState<ResourceItem | null>(
     null
   );
+
+  useEffect(() => {
+    const tabParam = searchParams.get("tab") as StudentTab | null;
+    if (
+      tabParam &&
+      [
+        "classes",
+        "attendance",
+        "homework",
+        "resources",
+        "notes",
+        "recordings",
+      ].includes(tabParam)
+    ) {
+      setActiveTab(tabParam);
+    }
+  }, [searchParams]);
 
   const studentAccount = useMemo(() => {
     if (currentAccount?.role === "student") return currentAccount;
@@ -261,6 +288,22 @@ export const StudentModule = React.memo(function StudentModule() {
           >
             <CalendarClock className="h-4 w-4" />
             My Classes ({metrics.upcomingSlots})
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "attendance"}
+            onClick={() => setActiveTab("attendance")}
+            className={cn(
+              "inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-colors",
+              activeTab === "attendance"
+                ? "bg-[#141226] text-white"
+                : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+            )}
+          >
+            <CalendarCheck2 className="h-4 w-4" />
+            Attendance
           </button>
 
           <button
@@ -545,6 +588,11 @@ export const StudentModule = React.memo(function StudentModule() {
               ))}
             </div>
           </div>
+        )}
+
+        {/* ATTENDANCE TAB */}
+        {activeTab === "attendance" && (
+          <AttendanceRecordsView role="student" studentName={studentName} />
         )}
 
         {/* NOTES & PDFS TAB */}

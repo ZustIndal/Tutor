@@ -8,12 +8,18 @@ import {
   CheckCircle2,
   GraduationCap,
   Link2,
+  MessageSquare,
   ShieldCheck,
   UserCheck,
   Users,
   UserX,
 } from "lucide-react";
-import { LectureRequest, RegisteredAccount, ResourceItem } from "@/types";
+import {
+  LectureRequest,
+  PtmRecord,
+  RegisteredAccount,
+  ResourceItem,
+} from "@/types";
 import { DailySessionResource } from "@/modules/classroom/session-archive";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { cn } from "@/lib/utils";
@@ -22,6 +28,8 @@ export type AdminTabId =
   | "overview"
   | "tutors"
   | "assignments"
+  | "counsellor"
+  | "attendance"
   | "sessions"
   | "resources"
   | "directory";
@@ -29,6 +37,7 @@ export type AdminTabId =
 interface AdminOverviewProps {
   accounts: RegisteredAccount[];
   lectures: LectureRequest[];
+  ptms: PtmRecord[];
   resources: ResourceItem[];
   sessionArchives: DailySessionResource[];
   onNavigate: (tab: AdminTabId) => void;
@@ -37,6 +46,7 @@ interface AdminOverviewProps {
 export function AdminOverview({
   accounts,
   lectures,
+  ptms,
   resources,
   sessionArchives,
   onNavigate,
@@ -47,6 +57,7 @@ export function AdminOverview({
   const unassignedStudents = accounts.filter(
     (a) => a.role === "student" && !a.assignedTutorId
   );
+  const pendingPtms = ptms.filter((p) => p.requestStatus === "Pending");
   const pendingResources = resources.filter((r) => r.status !== "Ready");
 
   const roleCounts = {
@@ -73,6 +84,37 @@ export function AdminOverview({
 
   return (
     <div className="space-y-5">
+      {/* Row 0: Pending Virtual PTM Requests Banner (if any) */}
+      {pendingPtms.length > 0 && (
+        <section className="flex flex-col gap-3 rounded-2xl border border-amber-300 bg-amber-50/70 p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-3">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-400 text-slate-950">
+              <MessageSquare className="h-4 w-4" />
+            </span>
+            <div>
+              <h2 className="text-sm font-extrabold text-slate-900">
+                {pendingPtms.length} PTM Request
+                {pendingPtms.length === 1 ? "" : "s"} Waiting for Counsellor
+                Confirmation
+              </h2>
+              <p className="text-xs text-amber-900">
+                Latest: <strong>{pendingPtms[0].parentName}</strong> for{" "}
+                {pendingPtms[0].studentName} ({pendingPtms[0].subject} ·{" "}
+                {pendingPtms[0].meetingDate} {pendingPtms[0].meetingTimeIST} IST)
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => onNavigate("counsellor")}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-[#141226] px-4 py-2 text-xs font-bold text-white hover:bg-slate-800"
+          >
+            Open Counsellor &amp; PTM
+            <ArrowRight className="h-3.5 w-3.5" />
+          </button>
+        </section>
+      )}
+
       {/* Row 1: Action Queues (3 clean columns) */}
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
         {/* Pending Tutor Approvals */}

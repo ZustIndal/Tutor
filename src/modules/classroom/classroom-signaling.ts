@@ -17,7 +17,7 @@ export interface WhiteboardPage {
 
 export interface ClassroomChatMessage {
   id: string;
-  senderRole: "tutor" | "student" | "system";
+  senderRole: "tutor" | "student" | "parent" | "counsellor" | "system";
   senderName: string;
   text: string;
   timeLabel: string;
@@ -56,6 +56,14 @@ export interface LiveRoomState {
   tutorCamOn: boolean;
   studentMicOn: boolean;
   studentCamOn: boolean;
+  counsellorPresent?: boolean;
+  counsellorName?: string;
+  counsellorMicOn?: boolean;
+  counsellorCamOn?: boolean;
+  parentPresent?: boolean;
+  parentName?: string;
+  parentMicOn?: boolean;
+  parentCamOn?: boolean;
   screenSharingBy: "tutor" | "student" | null;
   pages: WhiteboardPage[];
   activePageIndex: number;

@@ -1,8 +1,10 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   CalendarCheck2,
+  ClipboardCheck,
   Download,
   Eye,
   FilePlus2,
@@ -17,6 +19,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { ModalDialog } from "@/components/ui/ModalDialog";
 import { usePlatformData } from "@/components/providers/PlatformProvider";
 import { DayWiseResourcesView } from "@/modules/notes/DayWiseResourcesView";
+import { AttendanceRecordsView } from "@/modules/attendance/AttendanceRecordsView";
 
 const ShareNoteModal = dynamic(
   () => import("@/modules/notes/ShareNoteModal").then((m) => m.ShareNoteModal),
@@ -33,10 +36,24 @@ import {
 import { cn } from "@/lib/utils";
 
 export function TutorNotesModule() {
+  const searchParams = useSearchParams();
   const { currentAccount } = usePlatformData();
   const activeTutorName =
     currentAccount?.role === "tutor" ? currentAccount.name : undefined;
-  const [sectionTab, setSectionTab] = useState<"notes" | "archives">("notes");
+  const [sectionTab, setSectionTab] = useState<
+    "notes" | "archives" | "attendance"
+  >("notes");
+
+  useEffect(() => {
+    const tabParam = searchParams.get("tab");
+    if (
+      tabParam === "notes" ||
+      tabParam === "archives" ||
+      tabParam === "attendance"
+    ) {
+      setSectionTab(tabParam);
+    }
+  }, [searchParams]);
   const [notes, setNotes] = useState<SharedNoteRecord[]>([]);
   const [studentFilter, setStudentFilter] = useState("ALL");
   const [query, setQuery] = useState("");
@@ -167,9 +184,28 @@ export function TutorNotesModule() {
           <CalendarCheck2 className="h-3.5 w-3.5" />
           Day-Wise Session Records
         </button>
+        <button
+          type="button"
+          onClick={() => setSectionTab("attendance")}
+          className={cn(
+            "inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition-colors",
+            sectionTab === "attendance"
+              ? "bg-emerald-600 text-white"
+              : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+          )}
+        >
+          <ClipboardCheck className="h-3.5 w-3.5" />
+          Student Attendance
+        </button>
       </div>
 
-      {sectionTab === "archives" ? (
+      {sectionTab === "attendance" ? (
+        <AttendanceRecordsView
+          role="tutor"
+          tutorName={activeTutorName}
+          tutorId={currentAccount?.id}
+        />
+      ) : sectionTab === "archives" ? (
         <DayWiseResourcesView role="tutor" filterTutorName={activeTutorName} />
       ) : (
         <>

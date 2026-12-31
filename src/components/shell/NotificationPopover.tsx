@@ -10,17 +10,88 @@ import {
   FileCheck2,
   Sparkles,
 } from "lucide-react";
-import { usePlatformData } from "@/components/providers/PlatformProvider";
+import { NotificationItem, UserRole } from "@/types";
+import {
+  usePlatformData,
+  usePreferences,
+} from "@/components/providers/PlatformProvider";
 import { cn } from "@/lib/utils";
 
-export function NotificationPopover() {
+/**
+ * Ensures clicking a notification NEVER kicks a user into another role's portal.
+ * Resolves to the exact matching page/tab inside the active portal.
+ */
+function resolveNotificationHref(
+  item: NotificationItem,
+  role: UserRole
+): string {
+  const titleLower = item.title.toLowerCase();
+  const isAttendance = titleLower.includes("attendance");
+  const isTutorApplication =
+    titleLower.includes("tutor application") ||
+    titleLower.includes("registered");
+
+  if (role === "parent") {
+    if (isAttendance) return "/parent?tab=attendance";
+    if (item.category === "ptm") return "/parent?tab=ptm";
+    if (item.category === "demo") return "/parent?tab=demos";
+    if (item.category === "homework") return "/parent?tab=homework";
+    if (item.href === "/lectures") return "/parent?tab=attendance";
+    return "/parent?tab=overview";
+  }
+
+  if (role === "student") {
+    if (isAttendance) return "/student?tab=attendance";
+    if (item.category === "homework") return "/student?tab=homework";
+    if (item.category === "resource") return "/student?tab=resources";
+    if (item.href === "/lectures" || item.category === "ptm") {
+      return "/student?tab=classes";
+    }
+    return "/student?tab=classes";
+  }
+
+  if (role === "admin") {
+    if (isAttendance) return "/admin?tab=attendance";
+    if (item.category === "ptm") return "/admin?tab=counsellor";
+    if (item.category === "resource") return "/admin?tab=resources";
+    if (isTutorApplication || item.href === "/admin") return "/admin?tab=tutors";
+    if (item.href === "/students") return "/admin?tab=assignments";
+    if (item.category === "demo") return "/admin?tab=overview";
+    return "/admin?tab=overview";
+  }
+
+  // Tutor TMS — never redirect Tutor into /admin, /parent, or /student
+  if (isAttendance) return "/notes?tab=attendance";
+  if (
+    item.href.startsWith("/admin") ||
+    item.href.startsWith("/parent") ||
+    item.href.startsWith("/student")
+  ) {
+    if (item.category === "ptm") return "/ptm";
+    if (item.category === "homework") return "/homework";
+    if (item.category === "resource") return "/resources";
+    if (item.category === "demo") return "/demos";
+    return "/lectures";
+  }
+
+  return item.href || "/lectures";
+}
+
+export function NotificationPopover({
+  portalRole,
+}: {
+  portalRole?: UserRole;
+}) {
   const router = useRouter();
+  const { activeRole } = usePreferences();
   const {
     notifications,
     unreadNotificationsCount,
     markNotificationRead,
     markAllNotificationsRead,
   } = usePlatformData();
+
+  const effectiveRole = portalRole ?? activeRole;
 
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -105,7 +176,7 @@ export function NotificationPopover() {
                 onClick={() => {
                   markNotificationRead(item.id);
                   setOpen(false);
-                  router.push(item.href);
+                  router.push(resolveNotificationHref(item, effectiveRole));
                 }}
                 className={cn(
                   "flex w-full items-start gap-3 rounded-xl p-2.5 text-left transition-colors",

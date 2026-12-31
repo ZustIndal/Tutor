@@ -2,12 +2,15 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   BookOpenCheck,
   CalendarCheck2,
+  ClipboardCheck,
   GraduationCap,
   LayoutGrid,
   Link2,
+  MessageSquare,
   ShieldCheck,
   UserPlus,
   Users,
@@ -20,6 +23,8 @@ import { AdminTutorApprovals } from "@/modules/admin/AdminTutorApprovals";
 import { AdminResourceApprovals } from "@/modules/admin/AdminResourceApprovals";
 import { AdminUserDirectory } from "@/modules/admin/AdminUserDirectory";
 import { AdminStudentAssignments } from "@/modules/admin/AdminStudentAssignments";
+import { AdminCounsellorPtmTab } from "@/modules/admin/AdminCounsellorPtmTab";
+import { AdminAttendancePayroll } from "@/modules/admin/AdminAttendancePayroll";
 import { DayWiseResourcesView } from "@/modules/notes/DayWiseResourcesView";
 import {
   DailySessionResource,
@@ -31,18 +36,42 @@ import { cn } from "@/lib/utils";
 export const AdminModule = React.memo(function AdminModule() {
   const {
     accounts,
+    currentAccount,
     lectures,
+    ptms,
     resources,
     approveTutorApplication,
     rejectTutorApplication,
     assignStudentToTutor,
+    confirmPtmRequest,
+    completePtmMeeting,
     advanceResourceStatus,
   } = usePlatformData();
 
+  const searchParams = useSearchParams();
   const [activeTab, setActiveTab] = useState<AdminTabId>("overview");
   const [sessionArchives, setSessionArchives] = useState<
     DailySessionResource[]
   >([]);
+
+  useEffect(() => {
+    const tabParam = searchParams.get("tab") as AdminTabId | null;
+    if (
+      tabParam &&
+      [
+        "overview",
+        "tutors",
+        "assignments",
+        "counsellor",
+        "attendance",
+        "sessions",
+        "resources",
+        "directory",
+      ].includes(tabParam)
+    ) {
+      setActiveTab(tabParam);
+    }
+  }, [searchParams]);
 
   useEffect(() => {
     const sync = () => setSessionArchives(listDailySessionResources());
@@ -117,6 +146,18 @@ export const AdminModule = React.memo(function AdminModule() {
           ? metrics.unassignedStudents
           : metrics.totalStudents,
       badgeTone: metrics.unassignedStudents > 0 ? "amber" : "neutral",
+    },
+    {
+      id: "counsellor",
+      label: "Counsellor & PTM",
+      icon: MessageSquare,
+      badge: ptms.filter((p) => p.requestStatus === "Pending").length || undefined,
+      badgeTone: "amber",
+    },
+    {
+      id: "attendance",
+      label: "Attendance",
+      icon: ClipboardCheck,
     },
     {
       id: "sessions",
@@ -302,6 +343,7 @@ export const AdminModule = React.memo(function AdminModule() {
           <AdminOverview
             accounts={accounts}
             lectures={lectures}
+            ptms={ptms}
             resources={resources}
             sessionArchives={sessionArchives}
             onNavigate={setActiveTab}
@@ -323,6 +365,17 @@ export const AdminModule = React.memo(function AdminModule() {
             onAssign={assignStudentToTutor}
           />
         )}
+
+        {activeTab === "counsellor" && (
+          <AdminCounsellorPtmTab
+            ptms={ptms}
+            counsellorName={currentAccount?.name ?? "Neha Kulkarni"}
+            onConfirmPtm={confirmPtmRequest}
+            onCompletePtm={completePtmMeeting}
+          />
+        )}
+
+        {activeTab === "attendance" && <AdminAttendancePayroll />}
 
         {activeTab === "sessions" && <DayWiseResourcesView role="admin" />}
 

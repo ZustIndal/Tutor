@@ -203,6 +203,22 @@ export function reopenCourseForRoom(roomCode: string): void {
   notifyUpdated();
 }
 
+export function updateArchiveAttendance(
+  id: string,
+  studentAttendance: "Present" | "Absent" | "Late"
+): void {
+  if (typeof window === "undefined") return;
+  try {
+    const updated = listDailySessionResources().map((item) =>
+      item.id === id ? { ...item, studentAttendance } : item
+    );
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+  } catch {
+    // Ignore safely
+  }
+  notifyUpdated();
+}
+
 export function deleteDailySessionResource(id: string): void {
   if (typeof window === "undefined") return;
   try {

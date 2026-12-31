@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
+  CalendarCheck2,
   CalendarClock,
   FilePlus2,
   GraduationCap,
@@ -13,6 +14,16 @@ import {
 import { usePlatformData } from "@/components/providers/PlatformProvider";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { getClassroomSessionUrl } from "@/modules/classroom/classroom-signaling";
+import {
+  DailySessionResource,
+  listDailySessionResources,
+  subscribeDailySessionResources,
+} from "@/modules/classroom/session-archive";
+import {
+  buildUnifiedAttendanceRecords,
+  computeAttendanceSummary,
+} from "@/lib/attendance";
+import { cn } from "@/lib/utils";
 import dynamic from "next/dynamic";
 
 const ShareNoteModal = dynamic(
@@ -25,6 +36,13 @@ export function MyStudentsModule() {
     usePlatformData();
   const [query, setQuery] = useState("");
   const [shareStudentId, setShareStudentId] = useState<string | null>(null);
+  const [liveArchives, setLiveArchives] = useState<DailySessionResource[]>([]);
+
+  useEffect(() => {
+    const sync = () => setLiveArchives(listDailySessionResources());
+    sync();
+    return subscribeDailySessionResources(sync);
+  }, []);
 
   const activeTutor = useMemo(() => {
     if (currentAccount?.role === "tutor") return currentAccount;
@@ -99,6 +117,15 @@ export function MyStudentsModule() {
                   h.status === "Overdue" ||
                   h.status === "Submitted")
             ).length;
+            const attSummary = computeAttendanceSummary(
+              buildUnifiedAttendanceRecords({
+                role: "student",
+                lectures,
+                liveArchives,
+                accounts,
+                studentName: student.name,
+              })
+            );
             const studentRoom = getRoomForStudent(student.name);
             const roomHref = getClassroomSessionUrl(
               studentRoom?.roomCode ?? "ARC-8841-LIVE",
@@ -145,6 +172,39 @@ export function MyStudentsModule() {
                     <span className="rounded-lg bg-amber-50 px-2 py-0.5 text-amber-800 tabular-nums">
                       {pendingHw} active HW
                     </span>
+                  </div>
+
+                  {/* Student Attendance Summary Strip */}
+                  <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-slate-50/80 px-3 py-2 text-[11px]">
+                    <div className="flex min-w-0 items-center gap-1.5">
+                      <CalendarCheck2
+                        className={cn(
+                          "h-3.5 w-3.5 shrink-0",
+                          attSummary.ratePercent !== null &&
+                            attSummary.ratePercent >= 75
+                            ? "text-emerald-600"
+                            : attSummary.total > 0
+                              ? "text-amber-600"
+                              : "text-slate-400"
+                        )}
+                      />
+                      <span className="font-bold text-slate-800 tabular-nums">
+                        {attSummary.ratePercent !== null
+                          ? `${attSummary.ratePercent}%`
+                          : "—"}
+                      </span>
+                      <span className="truncate text-slate-500 tabular-nums">
+                        {attSummary.total > 0
+                          ? `(${attSummary.present}P · ${attSummary.late}L · ${attSummary.absent}A)`
+                          : "No attendance logged"}
+                      </span>
+                    </div>
+                    <Link
+                      href="/notes?tab=attendance"
+                      className="shrink-0 font-bold text-[#4F46E5] hover:underline"
+                    >
+                      Details →
+                    </Link>
                   </div>
 
                   {student.parentEmail && (

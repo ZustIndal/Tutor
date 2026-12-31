@@ -78,6 +78,7 @@ interface DomainDataState {
 type PersistedSnapshot = PreferencesState & DomainDataState;
 
 const STORAGE_KEY = "mentorarc:platform:v1";
+const DATA_SYNC_CHANNEL = "mentorarc:platform-data";
 
 function getInitialPreferences(): PreferencesState {
   return {
@@ -164,6 +165,8 @@ interface PlatformDataContextValue extends DomainDataState {
   advanceResourceStatus: (id: string) => void;
   setResourcesEmpty: () => void;
   loadSampleResources: () => void;
+  confirmPtmRequest: (id: string) => void;
+  completePtmMeeting: (id: string) => void;
   submitPtmFeedback: (id: string, feedback: PtmFeedbackDraft, rating?: number) => void;
   clearPtms: () => void;
   loadSamplePtms: () => void;
@@ -202,6 +205,13 @@ function PlatformProvidersInner({ children }: { children: React.ReactNode }) {
     ...data,
   });
   snapshotRef.current = { ...prefs, ...data };
+  const dirtyLocalRef = useRef(false);
+  const suppressDataSyncRef = useRef(false);
+  const prevDataRef = useRef<DomainDataState>(data);
+  const syncChannelRef = useRef<BroadcastChannel | null>(null);
+  const tabIdRef = useRef<string>(
+    `tab-${Math.random().toString(36).slice(2)}-${Date.now()}`
+  );
 
   useEffect(() => {
     registerAuthTokenGetter(() => prefs.authToken);
@@ -265,32 +275,104 @@ function PlatformProvidersInner({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  // Idle-deferred localStorage persistence (keeps JSON.stringify off INP interaction frames)
+  // Fast localStorage persistence + cross-tab data broadcast (never overwrites other tabs' activeRole/prefs)
   useEffect(() => {
     if (!hydrated || isApiMode) return;
 
-    let idleHandle: number | null = null;
+    const dataChanged = prevDataRef.current !== data;
+    prevDataRef.current = data;
+
+    if (suppressDataSyncRef.current) {
+      suppressDataSyncRef.current = false;
+      return;
+    }
+
+    dirtyLocalRef.current = true;
+
     const timer = window.setTimeout(() => {
-      const write = () => safeStorage.set(STORAGE_KEY, snapshotRef.current);
-      if (typeof window.requestIdleCallback === "function") {
-        idleHandle = window.requestIdleCallback(write, { timeout: 800 });
-      } else {
-        write();
+      safeStorage.set(STORAGE_KEY, snapshotRef.current);
+      dirtyLocalRef.current = false;
+      if (dataChanged && syncChannelRef.current) {
+        try {
+          syncChannelRef.current.postMessage({
+            type: "data-updated",
+            sender: tabIdRef.current,
+          });
+        } catch {
+          // Ignore closed channel errors
+        }
       }
-    }, 320);
+    }, 60);
 
     return () => {
       window.clearTimeout(timer);
-      if (idleHandle !== null && typeof window.cancelIdleCallback === "function") {
-        window.cancelIdleCallback(idleHandle);
-      }
     };
   }, [prefs, data, hydrated]);
 
-  // Ensure state flushes cleanly on page hide / tab close
+  // Listen for domain-data updates from other tabs (Parent -> Admin/Tutor live sync)
+  useEffect(() => {
+    if (isApiMode || typeof window === "undefined") return;
+
+    const applyRemoteData = () => {
+      const saved = safeStorage.get<Partial<PersistedSnapshot> | null>(
+        STORAGE_KEY,
+        null
+      );
+      if (!saved) return;
+      suppressDataSyncRef.current = true;
+      setData((prev) => ({
+        accounts: saved.accounts ?? prev.accounts,
+        lectures: saved.lectures ?? prev.lectures,
+        resources: saved.resources ?? prev.resources,
+        ptms: saved.ptms ?? prev.ptms,
+        demos: saved.demos ?? prev.demos,
+        homework: saved.homework ?? prev.homework,
+        availability: saved.availability ?? prev.availability,
+        threads: saved.threads ?? prev.threads,
+        notifications: saved.notifications ?? prev.notifications,
+        prepChecklist: saved.prepChecklist ?? prev.prepChecklist,
+      }));
+    };
+
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === STORAGE_KEY) applyRemoteData();
+    };
+    window.addEventListener("storage", onStorage);
+
+    let channel: BroadcastChannel | null = null;
+    if (typeof BroadcastChannel !== "undefined") {
+      try {
+        channel = new BroadcastChannel(DATA_SYNC_CHANNEL);
+        syncChannelRef.current = channel;
+        channel.onmessage = (event: MessageEvent) => {
+          if (
+            event.data?.type === "data-updated" &&
+            event.data?.sender !== tabIdRef.current
+          ) {
+            applyRemoteData();
+          }
+        };
+      } catch {
+        channel = null;
+      }
+    }
+
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      channel?.close();
+      syncChannelRef.current = null;
+    };
+  }, []);
+
+  // Only flush on pagehide if this tab actually has unsaved local edits
   useEffect(() => {
     if (isApiMode) return;
-    const flush = () => safeStorage.set(STORAGE_KEY, snapshotRef.current);
+    const flush = () => {
+      if (dirtyLocalRef.current) {
+        safeStorage.set(STORAGE_KEY, snapshotRef.current);
+        dirtyLocalRef.current = false;
+      }
+    };
     window.addEventListener("pagehide", flush);
     return () => window.removeEventListener("pagehide", flush);
   }, []);
@@ -852,10 +934,10 @@ function PlatformProvidersInner({ children }: { children: React.ReactNode }) {
               id: `NOTIF-${Date.now()}`,
               title: `Attendance Saved: ${targetLec?.studentName ?? lectureId}`,
               description: `Marked ${attendance} for ${slotId}.`,
-              category: "ptm" as const,
+              category: "resource" as const,
               timeLabel: "Just now",
-              read: true,
-              href: "/lectures",
+              read: false,
+              href: "/notes?tab=attendance",
             },
             ...prev.notifications,
           ].slice(0, 12),
@@ -952,6 +1034,85 @@ function PlatformProvidersInner({ children }: { children: React.ReactNode }) {
     });
   }, [addToast]);
 
+  const confirmPtmRequest = useCallback(
+    (id: string) => {
+      setData((prev) => {
+        const target = prev.ptms.find((r) => r.id === id);
+        return {
+          ...prev,
+          ptms: prev.ptms.map((row) =>
+            row.id === id
+              ? {
+                  ...row,
+                  requestStatus: "Approved",
+                  meetingStatus:
+                    row.meetingStatus === "Completed" ? "Completed" : "Scheduled",
+                }
+              : row
+          ),
+          notifications: [
+            {
+              id: `NOTIF-${Date.now()}`,
+              title: `PTM Confirmed (${target?.studentName ?? id})`,
+              description: `Slot confirmed with ${target?.parentName ?? "parent"}.`,
+              category: "ptm" as const,
+              timeLabel: "Just now",
+              read: true,
+              href: "/ptm",
+            },
+            ...prev.notifications.map((n) =>
+              n.category === "ptm" ? { ...n, read: true } : n
+            ),
+          ].slice(0, 12),
+        };
+      });
+      addToast({
+        title: "Virtual PTM confirmed by Counsellor",
+        description: `Room ${id}-LIVE is now open for Parent, Tutor & Counsellor.`,
+        variant: "success",
+      });
+    },
+    [addToast]
+  );
+
+  const completePtmMeeting = useCallback(
+    (id: string) => {
+      setData((prev) => {
+        const target = prev.ptms.find((r) => r.id === id);
+        return {
+          ...prev,
+          ptms: prev.ptms.map((row) =>
+            row.id === id
+              ? {
+                  ...row,
+                  requestStatus: "Approved",
+                  meetingStatus: "Completed",
+                }
+              : row
+          ),
+          notifications: [
+            {
+              id: `NOTIF-${Date.now()}`,
+              title: `Virtual PTM Completed (${target?.studentName ?? id})`,
+              description: "Meeting ended. Tutor can submit feedback report anytime.",
+              category: "ptm" as const,
+              timeLabel: "Just now",
+              read: false,
+              href: "/ptm",
+            },
+            ...prev.notifications,
+          ].slice(0, 12),
+        };
+      });
+      addToast({
+        title: "Virtual PTM marked Completed",
+        description: `Parent & Tutor portals updated for ${id}.`,
+        variant: "success",
+      });
+    },
+    [addToast]
+  );
+
   const submitPtmFeedback = useCallback(
     (id: string, feedback: PtmFeedbackDraft, rating = 5) => {
       setData((prev) => {
@@ -962,6 +1123,7 @@ function PlatformProvidersInner({ children }: { children: React.ReactNode }) {
             row.id === id
               ? {
                   ...row,
+                  requestStatus: "Approved",
                   feedback,
                   feedbackStatus: "Submitted",
                   meetingStatus: "Completed",
@@ -1331,6 +1493,8 @@ function PlatformProvidersInner({ children }: { children: React.ReactNode }) {
       advanceResourceStatus,
       setResourcesEmpty,
       loadSampleResources,
+      confirmPtmRequest,
+      completePtmMeeting,
       submitPtmFeedback,
       clearPtms,
       loadSamplePtms,
@@ -1374,6 +1538,8 @@ function PlatformProvidersInner({ children }: { children: React.ReactNode }) {
       advanceResourceStatus,
       setResourcesEmpty,
       loadSampleResources,
+      confirmPtmRequest,
+      completePtmMeeting,
       submitPtmFeedback,
       clearPtms,
       loadSamplePtms,

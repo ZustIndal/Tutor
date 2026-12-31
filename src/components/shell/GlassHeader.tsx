@@ -184,7 +184,7 @@ export const GlassHeader = React.memo(function GlassHeader({
           </div>
 
           {/* Notification Center */}
-          <NotificationPopover />
+          <NotificationPopover portalRole="tutor" />
 
           {/* Student Connect Pill */}
           <button
