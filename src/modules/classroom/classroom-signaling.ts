@@ -1,5 +1,8 @@
 "use client";
 
+export const PTM_MAX_DURATION_SEC = 30 * 60; // 30 minutes
+export const PTM_MAX_DURATION_MS = PTM_MAX_DURATION_SEC * 1000;
+
 export interface WhiteboardStroke {
   id: string;
   authorRole: "tutor" | "student";
@@ -52,6 +55,7 @@ export interface LiveRoomState {
   recordingByStudent: boolean;
   handRaised: boolean;
   sessionEnded: boolean;
+  ptmStartedAt?: number;
   tutorMicOn: boolean;
   tutorCamOn: boolean;
   studentMicOn: boolean;

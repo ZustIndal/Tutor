@@ -22,7 +22,12 @@ import { AdminStudentAssignments } from "@/modules/admin/AdminStudentAssignments
 import { AdminCounsellorPtmTab } from "@/modules/admin/AdminCounsellorPtmTab";
 import { AdminAttendancePayroll } from "@/modules/admin/AdminAttendancePayroll";
 import { AdminHubContentTab } from "@/modules/admin/AdminHubContentTab";
+import { AdminGlobalNotificationsTab } from "@/modules/admin/AdminGlobalNotificationsTab";
 import { DayWiseResourcesView } from "@/modules/notes/DayWiseResourcesView";
+import {
+  loadGlobalNotifications,
+  subscribeGlobalNotifications,
+} from "@/modules/notifications/global-notifications-store";
 import {
   DailySessionResource,
   listDailySessionResources,
@@ -38,6 +43,7 @@ const VALID_ADMIN_TABS: AdminTabId[] = [
   "sessions",
   "resources",
   "hub",
+  "alerts",
   "directory",
 ];
 
@@ -76,6 +82,11 @@ const TAB_TITLES: Record<AdminTabId, { title: string; subtitle: string }> = {
     title: "Resource Hub Content",
     subtitle: "Manage live announcements, official links, reference books, and FAQs.",
   },
+  alerts: {
+    title: "Global Notifications",
+    subtitle:
+      "Broadcast live banner alerts to Tutor, Student, Parent, and Admin portals.",
+  },
   directory: {
     title: "Platform User Directory",
     subtitle: "Search, filter, and export all multi-role accounts.",
@@ -104,6 +115,16 @@ export const AdminModule = React.memo(function AdminModule() {
   const [sessionArchives, setSessionArchives] = useState<
     DailySessionResource[]
   >([]);
+  const [activeGlobalAlerts, setActiveGlobalAlerts] = useState(0);
+
+  useEffect(() => {
+    const sync = () =>
+      setActiveGlobalAlerts(
+        loadGlobalNotifications().filter((n) => n.active).length
+      );
+    sync();
+    return subscribeGlobalNotifications(sync);
+  }, []);
 
   useEffect(() => {
     const tabParam = searchParams.get("tab") as AdminTabId | null;
@@ -185,6 +206,7 @@ export const AdminModule = React.memo(function AdminModule() {
             counsellor: metrics.pendingPtms,
             sessions: sessionArchives.length,
             resources: metrics.pendingResources,
+            alerts: activeGlobalAlerts,
             directory: accounts.length,
           }}
         />
@@ -348,6 +370,8 @@ export const AdminModule = React.memo(function AdminModule() {
           )}
 
           {activeTab === "hub" && <AdminHubContentTab />}
+
+          {activeTab === "alerts" && <AdminGlobalNotificationsTab />}
 
           {activeTab === "directory" && (
             <AdminUserDirectory accounts={accounts} />

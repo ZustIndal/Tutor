@@ -33,6 +33,7 @@ export type AdminTabId =
   | "sessions"
   | "resources"
   | "hub"
+  | "alerts"
   | "directory";
 
 interface AdminOverviewProps {

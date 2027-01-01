@@ -16,6 +16,7 @@ import {
   FolderKanban,
   GraduationCap,
   LayoutDashboard,
+  Megaphone,
   MessageSquare,
   Search,
   Sparkles,
@@ -119,6 +120,12 @@ const TEACHER_GROUPS: Array<{ title: string; items: TeacherNavItem[] }> = [
   {
     title: "Resources & AI",
     items: [
+      {
+        label: "Noticeboard",
+        href: "/noticeboard",
+        matchPath: "/noticeboard",
+        icon: Megaphone,
+      },
       {
         label: "Resource Management",
         href: "/resources",

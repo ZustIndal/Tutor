@@ -14,6 +14,7 @@ import {
   FileCheck2,
   FileText,
   GraduationCap,
+  Megaphone,
   PlayCircle,
   Video,
 } from "lucide-react";
@@ -30,6 +31,11 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { TimezoneValue } from "@/components/ui/TimezoneValue";
 import { getClassroomSessionUrl } from "@/modules/classroom/classroom-signaling";
 import { AttendanceRecordsView } from "@/modules/attendance/AttendanceRecordsView";
+import { GlobalNoticeboardView } from "@/modules/notifications/GlobalNoticeboardView";
+import {
+  loadGlobalNotifications,
+  subscribeGlobalNotifications,
+} from "@/modules/notifications/global-notifications-store";
 import { cn } from "@/lib/utils";
 
 const SubmitHomeworkModal = dynamic(
@@ -58,7 +64,8 @@ type StudentTab =
   | "homework"
   | "resources"
   | "notes"
-  | "recordings";
+  | "recordings"
+  | "noticeboard";
 
 export const StudentModule = React.memo(function StudentModule() {
   const {
@@ -76,6 +83,18 @@ export const StudentModule = React.memo(function StudentModule() {
   const [activeTab, setActiveTab] = useState<StudentTab>("classes");
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [noticeCount, setNoticeCount] = useState(0);
+
+  useEffect(() => {
+    const sync = () =>
+      setNoticeCount(
+        loadGlobalNotifications().filter(
+          (n) => n.active && n.targets.includes("student")
+        ).length
+      );
+    sync();
+    return subscribeGlobalNotifications(sync);
+  }, []);
   const [submittingHomework, setSubmittingHomework] =
     useState<HomeworkItem | null>(null);
   const [previewResource, setPreviewResource] = useState<ResourceItem | null>(
@@ -93,6 +112,7 @@ export const StudentModule = React.memo(function StudentModule() {
         "resources",
         "notes",
         "recordings",
+        "noticeboard",
       ].includes(tabParam)
     ) {
       setActiveTab(tabParam);
@@ -224,6 +244,13 @@ export const StudentModule = React.memo(function StudentModule() {
           label: "Recordings",
           icon: PlayCircle,
         },
+        {
+          id: "noticeboard" as StudentTab,
+          label: "Noticeboard",
+          icon: Megaphone,
+          badge: noticeCount,
+          badgeTone: "rose" as const,
+        },
       ],
     },
   ];
@@ -235,6 +262,7 @@ export const StudentModule = React.memo(function StudentModule() {
     resources: "Study Library",
     notes: "Notes & Session Records",
     recordings: "Class Recordings",
+    noticeboard: "Noticeboard & Announcements",
   };
 
   return (
@@ -570,6 +598,11 @@ export const StudentModule = React.memo(function StudentModule() {
               ))}
             </div>
           </div>
+        )}
+
+        {/* NOTICEBOARD TAB */}
+        {activeTab === "noticeboard" && (
+          <GlobalNoticeboardView role="student" />
         )}
 
         {/* ATTENDANCE TAB */}

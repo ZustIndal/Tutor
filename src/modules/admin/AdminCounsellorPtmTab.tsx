@@ -202,8 +202,8 @@ export function AdminCounsellorPtmTab({
             Virtual PTM Queue ({ptms.length})
           </h2>
           <p className="text-xs text-slate-500">
-            Counsellor approves parent requests and opens the Virtual PTM room
-            for Parent, Tutor &amp; Counsellor.
+            Counsellor approves parent requests and opens a 30-minute Virtual
+            PTM room for Parent, Tutor &amp; Counsellor.
           </p>
         </div>
 

@@ -25,6 +25,8 @@ import {
   LiveRoomState,
   loadPersistedRoomState,
   normalizeRoomPages,
+  PTM_MAX_DURATION_MS,
+  PTM_MAX_DURATION_SEC,
   savePersistedRoomState,
   SessionSummaryMeta,
   WhiteboardPage,
@@ -243,11 +245,16 @@ export function SecureClassroomModule() {
 
   const [stage, setStage] = useState<ClassroomStage>("lobby");
   const [viewingArchive, setViewingArchive] = useState(false);
+  const [ptmNowMs, setPtmNowMs] = useState(() => Date.now());
+  const ptmAutoEndedRef = useRef(false);
+  const isPtmMarkedCompleted =
+    isPtmRoom && matchedPtm?.meetingStatus === "Completed";
   const shouldAutoStartMedia =
     hydrated &&
     isAuthenticated &&
     isAuthorizedParticipant &&
     isPtmApproved &&
+    !isPtmMarkedCompleted &&
     !viewingArchive &&
     (stage === "lobby" || stage === "waiting" || stage === "live");
 
@@ -1570,6 +1577,83 @@ export function SecureClassroomModule() {
   ]);
 
   // --- Conditional renders (ALL hooks strictly above this line!) ---
+  const ptmExpiresAtMs =
+    isPtmRoom && roomState.ptmStartedAt
+      ? roomState.ptmStartedAt + PTM_MAX_DURATION_MS
+      : null;
+  const ptmRemainingSec =
+    ptmExpiresAtMs !== null
+      ? Math.max(0, Math.ceil((ptmExpiresAtMs - ptmNowMs) / 1000))
+      : PTM_MAX_DURATION_SEC;
+  const isPtmExpired =
+    isPtmRoom &&
+    (isPtmMarkedCompleted ||
+      (ptmExpiresAtMs !== null && ptmNowMs >= ptmExpiresAtMs));
+
+  // Stamp PTM start time when first approved participant enters live meeting
+  useEffect(() => {
+    if (!isPtmRoom || !isPtmApproved || stage !== "live" || isPtmExpired) return;
+    if (!roomState.ptmStartedAt) {
+      updateAndSyncRoom(
+        (prev) => ({ ...prev, ptmStartedAt: prev.ptmStartedAt ?? Date.now() }),
+        true
+      );
+    }
+  }, [
+    isPtmRoom,
+    isPtmApproved,
+    stage,
+    isPtmExpired,
+    roomState.ptmStartedAt,
+    updateAndSyncRoom,
+  ]);
+
+  // 1-second tick for the synced 30-minute Virtual PTM countdown
+  useEffect(() => {
+    if (!isPtmRoom || !roomState.ptmStartedAt || isPtmExpired) return;
+    const id = window.setInterval(() => setPtmNowMs(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [isPtmRoom, roomState.ptmStartedAt, isPtmExpired]);
+
+  // Auto-end meeting & complete PTM record when 30 minutes expire
+  useEffect(() => {
+    if (!isPtmRoom || !isPtmExpired || ptmAutoEndedRef.current) return;
+    if (ptmExpiresAtMs !== null && ptmNowMs >= ptmExpiresAtMs) {
+      ptmAutoEndedRef.current = true;
+      stopAllMedia();
+      if (matchedPtm && matchedPtm.meetingStatus !== "Completed") {
+        completePtmMeeting(matchedPtm.id);
+      }
+      updateAndSyncRoom(
+        (prev) => ({
+          ...prev,
+          sessionEnded: true,
+          tutorPresent: false,
+          counsellorPresent: false,
+          parentPresent: false,
+        }),
+        true
+      );
+      setStage("ended");
+      addToast({
+        title: "Virtual PTM ended (30 min limit)",
+        description: `Meeting ${room.roomCode} has expired automatically.`,
+        variant: "info",
+      });
+    }
+  }, [
+    isPtmRoom,
+    isPtmExpired,
+    ptmExpiresAtMs,
+    ptmNowMs,
+    stopAllMedia,
+    matchedPtm,
+    completePtmMeeting,
+    updateAndSyncRoom,
+    addToast,
+    room.roomCode,
+  ]);
+
   if (!hydrated || !isAuthenticated) {
     return (
       <div className="flex min-h-[100dvh] items-center justify-center bg-[#F7F7FC]">
@@ -1629,6 +1713,40 @@ export function SecureClassroomModule() {
             >
               Switch to Student Demo
             </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (isPtmRoom && isPtmExpired) {
+    const returnHref =
+      activeRole === "admin"
+        ? "/admin?tab=counsellor"
+        : activeRole === "parent"
+          ? "/parent?tab=ptm"
+          : "/ptm";
+    return (
+      <div className="flex min-h-[100dvh] items-center justify-center bg-[#F7F7FC] p-4">
+        <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-lg">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-50 text-amber-700">
+            <ShieldAlert className="h-6 w-6" />
+          </div>
+          <h1 className="mt-4 text-lg font-extrabold text-slate-900">
+            Virtual PTM Link Expired
+          </h1>
+          <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
+            The 30-minute Virtual PTM session (<strong>{room.roomCode}</strong>)
+            has ended and this meeting link is now closed. Please request a new
+            PTM slot if you need more time.
+          </p>
+          <div className="mt-5 flex justify-center">
+            <Link
+              href={returnHref}
+              className="rounded-xl bg-[#141226] px-5 py-2.5 text-xs font-bold text-white hover:bg-slate-800"
+            >
+              Back to PTM Section
+            </Link>
           </div>
         </div>
       </div>
@@ -1848,6 +1966,32 @@ export function SecureClassroomModule() {
                       : "Private call between Tutor and Academic Counsellor."}
                   </p>
                 </div>
+
+                {isPtmRoom && (
+                  <div
+                    className={cn(
+                      "inline-flex items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-extrabold tabular-nums",
+                      ptmRemainingSec <= 30
+                        ? "border-rose-400/60 bg-rose-500/20 text-rose-200"
+                        : ptmRemainingSec <= 120
+                          ? "border-amber-400/60 bg-amber-500/20 text-amber-200"
+                          : "border-emerald-400/50 bg-emerald-500/15 text-emerald-200"
+                    )}
+                  >
+                    <span>
+                      {roomState.ptmStartedAt
+                        ? `${formatDurationSeconds(ptmRemainingSec)} left`
+                        : "30:00 slot"}
+                    </span>
+                    <span className="text-[10px] font-semibold opacity-80">
+                      {roomState.ptmStartedAt
+                        ? ptmRemainingSec <= 120
+                          ? "Wrap up soon"
+                          : "30-min limit"
+                        : "Starts when live"}
+                    </span>
+                  </div>
+                )}
 
                 {isPtmRoom && !isPtmApproved && matchedPtm && activeRole === "admin" && (
                   <button

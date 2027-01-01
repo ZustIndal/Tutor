@@ -8,6 +8,8 @@ import { ROLE_PORTAL_META } from "@/lib/navigation";
 import { usePreferences } from "@/components/providers/PlatformProvider";
 import { GlassHeader } from "@/components/shell/GlassHeader";
 import { CollapsibleSidebar } from "@/components/shell/CollapsibleSidebar";
+import { GlobalNotificationBanner } from "@/components/shell/GlobalNotificationBanner";
+import { GlobalNotificationPopup } from "@/components/shell/GlobalNotificationPopup";
 
 export default function TmsWorkspaceLayout({
   children,
@@ -81,6 +83,8 @@ export default function TmsWorkspaceLayout({
   return (
     <div className="flex min-h-[100dvh] flex-col bg-[#F7F7FC] text-[#141226]">
       <GlassHeader onOpenMobileMenu={() => setMobileMenuOpen(true)} />
+      <GlobalNotificationBanner role="tutor" />
+      <GlobalNotificationPopup role="tutor" />
       <div className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-5 px-3 py-5 sm:px-5 sm:py-7 lg:flex-row lg:items-start lg:px-8">
         <Suspense
           fallback={

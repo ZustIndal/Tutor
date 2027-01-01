@@ -16,6 +16,8 @@ import { ROLE_PORTAL_META } from "@/lib/navigation";
 import { UserRole } from "@/types";
 import { MentorArcLogo } from "@/components/brand/MentorArcLogo";
 import { NotificationPopover } from "@/components/shell/NotificationPopover";
+import { GlobalNotificationBanner } from "@/components/shell/GlobalNotificationBanner";
+import { GlobalNotificationPopup } from "@/components/shell/GlobalNotificationPopup";
 import {
   usePlatformData,
   usePreferences,
@@ -372,6 +374,9 @@ export function RolePortalLayout({
           })}
         </div>
       </header>
+
+      <GlobalNotificationBanner role={portalRole} />
+      <GlobalNotificationPopup role={portalRole} />
 
       <main className="mx-auto max-w-[1440px] px-3 py-5 sm:px-5 sm:py-7 lg:px-8">
         {children}

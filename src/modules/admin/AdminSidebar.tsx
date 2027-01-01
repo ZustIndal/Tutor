@@ -10,6 +10,7 @@ import {
   Globe,
   LayoutGrid,
   Link2,
+  Megaphone,
   MessageSquare,
   ShieldCheck,
   Users,
@@ -24,6 +25,7 @@ export interface AdminNavBadgeMap {
   counsellor?: number;
   sessions?: number;
   resources?: number;
+  alerts?: number;
   directory?: number;
 }
 
@@ -100,6 +102,13 @@ const ADMIN_NAV_GROUPS: Array<{ title: string; items: AdminNavItem[] }> = [
         id: "hub",
         label: "Hub Content",
         icon: Globe,
+      },
+      {
+        id: "alerts",
+        label: "Noticeboard / Alerts",
+        icon: Megaphone,
+        badgeKey: "alerts",
+        badgeTone: "rose",
       },
     ],
   },

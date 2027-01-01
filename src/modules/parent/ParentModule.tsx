@@ -11,6 +11,7 @@ import {
   ClipboardList,
   Download,
   LayoutGrid,
+  Megaphone,
   MessageSquareHeart,
   Sparkles,
   Star,
@@ -32,6 +33,11 @@ import {
   buildUnifiedAttendanceRecords,
   computeAttendanceSummary,
 } from "@/lib/attendance";
+import { GlobalNoticeboardView } from "@/modules/notifications/GlobalNoticeboardView";
+import {
+  loadGlobalNotifications,
+  subscribeGlobalNotifications,
+} from "@/modules/notifications/global-notifications-store";
 import {
   DailySessionResource,
   listDailySessionResources,
@@ -39,7 +45,13 @@ import {
 } from "@/modules/classroom/session-archive";
 import { cn, exportToCsv } from "@/lib/utils";
 
-type ParentTab = "overview" | "attendance" | "homework" | "ptm" | "demos";
+type ParentTab =
+  | "overview"
+  | "attendance"
+  | "homework"
+  | "ptm"
+  | "demos"
+  | "noticeboard";
 type AttendanceFilter = "All" | "Present" | "Late" | "Absent";
 
 export const ParentModule = React.memo(function ParentModule() {
@@ -63,12 +75,24 @@ export const ParentModule = React.memo(function ParentModule() {
   const [ptmModalOpen, setPtmModalOpen] = useState(false);
   const [demoModalOpen, setDemoModalOpen] = useState(false);
   const [liveArchives, setLiveArchives] = useState<DailySessionResource[]>([]);
+  const [noticeCount, setNoticeCount] = useState(0);
+
+  useEffect(() => {
+    const sync = () =>
+      setNoticeCount(
+        loadGlobalNotifications().filter(
+          (n) => n.active && n.targets.includes("parent")
+        ).length
+      );
+    sync();
+    return subscribeGlobalNotifications(sync);
+  }, []);
 
   useEffect(() => {
     const tabParam = searchParams.get("tab") as ParentTab | null;
     if (
       tabParam &&
-      ["overview", "attendance", "homework", "ptm", "demos"].includes(tabParam)
+      ["overview", "attendance", "homework", "ptm", "demos", "noticeboard"].includes(tabParam)
     ) {
       setActiveTab(tabParam);
     }
@@ -326,6 +350,13 @@ export const ParentModule = React.memo(function ParentModule() {
           icon: Sparkles,
           badge: childDemos.length,
         },
+        {
+          id: "noticeboard" as ParentTab,
+          label: "Noticeboard",
+          icon: Megaphone,
+          badge: noticeCount,
+          badgeTone: "rose" as const,
+        },
       ],
     },
   ];
@@ -336,6 +367,7 @@ export const ParentModule = React.memo(function ParentModule() {
     homework: "Homework & Grades",
     ptm: "PTM & Counsellor Feedback",
     demos: "Trial Demo Requests",
+    noticeboard: "Noticeboard & Announcements",
   };
 
   return (
@@ -585,6 +617,10 @@ export const ParentModule = React.memo(function ParentModule() {
           </div>
         )}
 
+        {activeTab === "noticeboard" && (
+          <GlobalNoticeboardView role="parent" />
+        )}
+
         {activeTab === "attendance" && (
           <AttendanceRecordsView role="parent" studentName={childName} />
         )}
@@ -706,7 +742,7 @@ export const ParentModule = React.memo(function ParentModule() {
                     {getPtmStage(ptm).step === 2 && (
                       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-sky-200 bg-sky-50/70 px-3 py-2 text-xs">
                         <span className="font-semibold text-sky-900">
-                          Confirmed by Counsellor · Virtual PTM ready
+                          Confirmed by Counsellor · 30-min Virtual PTM ready
                         </span>
                         <Link
                           href={getPtmMeetingUrl(ptm)}
